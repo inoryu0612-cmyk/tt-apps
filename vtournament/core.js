@@ -219,6 +219,30 @@ function scoreText(T,e){
 }
 function gamesText(e){if(!e||!e.done||e.wo||!e.games||!e.games.length)return '';return e.games.map(g=>e.w==='a'?`${g[0]}-${g[1]}`:`${g[1]}-${g[0]}`).join(', ');}
 
-const api={rng,shuffle,need,gname,evalRes,evalTie,evalMatch,groupSizes,drawGroups,orgClashes,rrSchedule,entMap,groupMatches,statsOf,standings,pow2,seedOrder,meetRound,koSlotsFromGroups,drawKO,koSlots,koRounds,roundName,scoreText,gamesText};
+
+/* preset: assign seeds with a fixed host seed (remaining numbers packed by rank) */
+function hostSeeds(teams, hostName, hostSeed){
+  const sorted=teams.slice().sort((a,b)=>a.rank-b.rank);
+  const out=sorted.map(t=>Object.assign({},t,{seed:t.rank,host:false}));
+  const host=out.find(t=>t.name===hostName);
+  if(!host||!hostSeed)return out;
+  host.seed=+hostSeed;host.host=true;
+  const others=out.filter(t=>t.name!==hostName);
+  const remaining=[];const maxS=Math.max(+hostSeed,...out.map(t=>+t.rank||0),out.length);
+  for(let i=1;i<=maxS;i++)if(i!==+hostSeed)remaining.push(i);
+  others.forEach((t,i)=>{t.seed=remaining[i];});
+  return out;
+}
+function pickPreset(teams,n,opts){
+  const o=opts||{};n=Math.max(1,+n||teams.length);
+  const asSeed=o.asSeed!==false;
+  if(asSeed&&o.hostName&&o.hostSeed&&n>=+o.hostSeed){
+    return hostSeeds(teams,o.hostName,o.hostSeed).filter(t=>t.seed<=n).sort((a,b)=>a.seed-b.seed);
+  }
+  return teams.slice().sort((a,b)=>a.rank-b.rank).filter(t=>t.rank<=n).map(t=>Object.assign({},t,{seed:asSeed?t.rank:null,host:false}));
+}
+
+function autoWinPts(l){l=+l;if(!isFinite(l)||l<0)return null;return l<=9?11:l+2;}
+const api={rng,shuffle,need,gname,evalRes,evalTie,evalMatch,groupSizes,drawGroups,orgClashes,rrSchedule,entMap,groupMatches,statsOf,standings,pow2,seedOrder,meetRound,koSlotsFromGroups,drawKO,koSlots,koRounds,roundName,scoreText,gamesText,hostSeeds,pickPreset,autoWinPts};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.VT=api;
 })(this);

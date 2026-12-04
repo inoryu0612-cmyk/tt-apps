@@ -78,6 +78,20 @@ table{border-collapse:collapse;width:100%}
 .gg input{min-height:40px;text-align:center;padding:4px 2px;font-size:16px}
 .gg .nm{font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gg .hd{font-size:11px;color:var(--sub);text-align:center}
+.entmeta{grid-column:2/4;font-size:11.5px;color:var(--sub);line-height:1.35;margin-top:-2px}
+.gamerow{border:1px solid var(--line);border-radius:12px;padding:8px;margin:6px 0;background:#fbfcfe}
+.gamerow.on{border-color:#8fb3e8;background:#f3f7fd}
+.ghd{font-size:12px;font-weight:700;color:var(--acc2);margin-bottom:4px}
+.gwho{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.gw{min-height:42px;border:1px solid #c9d1dc;background:#fff;border-radius:10px;font-size:13.5px;font-weight:600;padding:6px 8px;cursor:pointer;line-height:1.25}
+.gw.on{background:#c8102e;border-color:#c8102e;color:#fff}
+.gpts{display:flex;align-items:center;gap:8px;margin-top:6px}
+.gpts label{font-size:12px;color:var(--sub);white-space:nowrap;font-weight:600}
+.gpts input{width:72px;min-height:44px;text-align:center;font-size:22px;font-weight:700;padding:4px;border:1px solid #cfd6e0;border-radius:10px}
+.gauto{font-weight:800;font-size:16px;min-width:64px}
+.bothbox{display:none}.bothon .bothbox{display:block}.bothon .gLose{display:none}
+.srcnote{font-size:12px;color:var(--sub);background:#f7f9fc;border-radius:10px;padding:8px 10px;margin:8px 0;line-height:1.55}
+.srcnote a{color:var(--acc2);word-break:break-all}
 .rbk{border:1px solid var(--line);border-radius:12px;padding:8px;margin:8px 0}
 .rbk.skip{opacity:.5}
 .rbk .rt{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--acc2)}
@@ -120,7 +134,12 @@ function defaultT(){return {id:uid('t'),name:'',gender:'男子',kind:'S',fmt:'gl
   team:{rubbers:[{t:'S',l:''},{t:'S',l:''},{t:'D',l:''},{t:'S',l:''},{t:'S',l:''}],need:3,bestOf:5},
   ents:[],groups:null,drawSeed:null,gm:{},koSlots:null,koManual:null,kr:{},created:new Date().toISOString(),updated:new Date().toISOString()};}
 const EM=T=>VT.entMap(T);
-function nm(T,id){const e=EM(T)[id];return e?e.name:'';}
+function disp(e){return e?((e.flag?e.flag+' ':'')+(e.name||'')):'';}
+function nm(T,id){const e=EM(T)[id];return e?disp(e):'';}
+function rankNote(e){if(!e||!e.rank)return '';let t='ランキング'+e.rank+'位';if(e.pts!=null)t+='・'+e.pts+'pt';if(e.host)t+='（開催地シード'+(e.seed||'')+'）';else if(e.orig)t+='（元表記 '+e.orig+'）';return t;}
+let PRESETS=null;
+function loadPresets(){if(PRESETS)return Promise.resolve(PRESETS);
+  return fetch('vtournament/presets.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{PRESETS=d.presets||[];return PRESETS;}).catch(()=>{PRESETS=[];return PRESETS;});}
 function fmtDate(s){if(!s)return'';const d=new Date(s);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;}
 
 /* ---------- player suggestions ---------- */
@@ -257,13 +276,16 @@ function viewEnts(M,T){
   <textarea id="eBulk" placeholder="${isT?'野田学園,中国,1,選手A、選手B、選手C\n愛工大名電,東海,2':isD?'張本智和／松島輝空,日本\n王楚欽／孫穎莎,中国':'張本智和,日本,1\n王楚欽,中国,2\nルブラン,フランス'}"></textarea>
   <div class="row end" style="margin-top:6px"><button class="btn pri" id="eBulkAdd">追加する</button></div></div>
   </div>
+  <div class="panel" id="presetBox"><h2>プリセットから追加</h2><div class="muted" id="psWait">読み込み中…</div></div>
   <div class="panel"><div class="row"><button class="btn pri grow" id="eNext">組み合わせへ進む →</button></div></div>`;
   const list=$('#entList');
   const draw=()=>{list.innerHTML=T.ents.map((e,i)=>`<div class="ent"><span class="no">${i+1}</span><input type="text" data-k="name" data-i="${i}" value="${esc(e.name)}" placeholder="${isT?'チーム名':isD?'選手A／選手B':'選手名'}" ${isT?'':'list="dlPlayers"'} autocomplete="off">
     <input type="text" data-k="org" data-i="${i}" value="${esc(e.org)}" placeholder="所属">
     <div class="sub"><input type="number" data-k="seed" data-i="${i}" value="${e.seed||''}" placeholder="シード" inputmode="numeric" min="1">
     ${isT?`<input type="text" data-k="mem" data-i="${i}" value="${esc(e.mem||'')}" placeholder="メンバー（、区切り）" list="dlPlayers" autocomplete="off">`:'<span></span>'}
-    <button class="btn sm red" data-del="${i}">削除</button></div></div>`).join('')||'<div class="empty">まだいません</div>';
+    <button class="btn sm red" data-del="${i}">削除</button></div>
+    ${e.flag||e.rank?`<div class="entmeta">${e.flag?esc(e.flag)+' ':''}${esc(rankNote(e)||'')}${e.host?' <span class="chip gold">開催地シード</span>':''}</div>`:''}
+    </div>`).join('')||'<div class="empty">まだいません</div>';
     list.querySelectorAll('input').forEach(inp=>inp.onchange=()=>{const e=T.ents[+inp.dataset.i];const k=inp.dataset.k;e[k]=k==='seed'?(parseInt(inp.value)||null):inp.value.trim();touch(T);});
     list.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const e=T.ents[+b.dataset.del];if(!confirm(`「${e.name||'(空欄)'}」を削除しますか？\n（組み合わせに入っている場合は、作り直しが必要です）`))return;T.ents.splice(+b.dataset.del,1);
       if(T.groups)T.groups=T.groups.map(g=>g.filter(id=>id!==e.id));if(T.koSlots)T.koSlots=T.koSlots.map(id=>id===e.id?null:id);touch(T);draw();render();});};
@@ -274,7 +296,48 @@ function viewEnts(M,T){
     for(const ln of lines){const p=ln.split(/[,，\t]/).map(s=>s.trim());if(!p[0])continue;T.ents.push({id:uid('e'),name:p[0],org:p[1]||'',seed:parseInt(p[2])||null,mem:p.slice(3).join('、')});n++;}
     touch(T);render();toast(`${n}${unit}追加しました`);};
   $('#eNext').onclick=()=>go(`#/t/${T.id}/${T.fmt==='ko'?'ko':'grp'}`);
+  loadPresets().then(list=>{
+    const box=$('#presetBox');if(!box)return;
+    if(!list.length){box.remove();return;}
+    const P=list[0];
+    const src=P.source||{};const host=P.host||{};
+    const reps=(P.replacements||[]).map(r=>`${r.rank}位 ${r.from}→${r.to}`).join('、');
+    box.innerHTML=`<h2>プリセットから追加</h2>
+      <div><b>${esc(P.title)}</b></div>
+      <div class="srcnote">出典：${esc(src.name||'')}「${esc(src.title||'')}」（${esc(src.date||'')}）<br>
+      <a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.url)}</a><br>
+      ${esc(src.note||'')}${host.name?`<br>※${esc(host.name)}は${esc(host.reason||('開催地のため第'+host.seed+'シード'))}`:''}</div>
+      <label class="f">追加する範囲</label>
+      <div class="seg" id="psN">${[8,16,32,64].map(n=>`<button type="button" data-n="${n}" class="${n===16?'on':''}">上位${n}</button>`).join('')}</div>
+      <label class="chk"><input type="checkbox" id="psSeed" checked>順位をシード番号に設定する</label>
+      ${host.name?`<label class="chk"><input type="checkbox" id="psHost" checked>${esc(host.name)}を開催地シード${esc(host.seed)}にする（${esc(host.seed)}チーム以上のとき）</label>`:''}
+      <div class="muted" id="psHint" style="margin:6px 0"></div>
+      <button type="button" class="btn pri" style="width:100%" id="psAdd">プリセットを追加</button>`;
+    const nVal=()=>+box.querySelector('#psN button.on').dataset.n;
+    const hint=()=>{const n=nVal();const useH=$('#psHost')&&$('#psHost').checked&&n>=+(host.seed||0);
+      const rows=VT.pickPreset(P.teams,n,{asSeed:$('#psSeed').checked,hostName:useH?host.name:null,hostSeed:useH?host.seed:null});
+      const h=rows.find(x=>x.host);
+      $('#psHint').textContent=useH&&h?`${rows.length}チーム（開催地 ${h.flag||''}${h.name} はランキング${h.rank}位→第${h.seed}シード）`:`${rows.length}チーム`;};
+    box.querySelectorAll('#psN button').forEach(b=>b.onclick=()=>{box.querySelectorAll('#psN button').forEach(x=>x.classList.remove('on'));b.classList.add('on');hint();});
+    if($('#psHost'))$('#psHost').onchange=hint;$('#psSeed').onchange=hint;hint();
+    $('#psAdd').onclick=ev=>{if(ev&&ev.preventDefault)ev.preventDefault();
+      const n=nVal();const asSeed=$('#psSeed').checked;
+      const useH=$('#psHost')&&$('#psHost').checked&&n>=+(host.seed||0);
+      if($('#psHost')&&$('#psHost').checked&&n<+(host.seed||0)&&!confirm(`開催地シード${host.seed}は、${host.seed}チーム以上のときに適用されます。いまはランキング上位${n}チームだけを追加します。よろしいですか？`))return;
+      const rows=VT.pickPreset(P.teams,n,{asSeed,hostName:useH?host.name:null,hostSeed:useH?host.seed:null});
+      if(T.kind!=='T'||T.gender!=='男子'){if(confirm('このプリセットは男子団体向けです。種目を男子団体に変更して追加しますか？')){T.kind='T';T.gender='男子';}else if(!confirm('種目はそのまま、チーム名だけ追加しますか？'))return;}
+      const have=new Set(T.ents.map(e=>e.name));
+      const clash=rows.filter(r=>have.has(r.name));
+      if(clash.length&&!confirm(`すでに入っている名前が${clash.length}あります（${clash.slice(0,5).map(x=>x.name).join('、')}${clash.length>5?'…':''}）。重複して追加しますか？`))return;
+      if(T.ents.length&&!clash.length&&!confirm(`いまの参加者（${T.ents.length}）に、${rows.length}チームを追加します。よろしいですか？`))return;
+      for(const r of rows){T.ents.push({id:uid('e'),name:r.name,org:'',seed:asSeed?r.seed:null,mem:'',flag:r.flag||'',rank:r.rank,pts:r.pts,host:!!r.host,orig:r.orig||''});}
+      T.source=T.source||[];
+      T.source.push({preset:P.id,title:P.title,url:src.url,date:src.date,note:src.note,host:useH?host:null,n,at:new Date().toISOString()});
+      touch(T);render();toast(`${rows.length}チームを追加しました`);
+    };
+  });
 }
+
 function checkEnts(T){
   const names=T.ents.map(e=>e.name.trim());
   if(T.ents.length<2){alert('参加者を2つ以上登録してください');return false;}
@@ -301,7 +364,7 @@ function viewGroups(M,T){
     const st=VT.standings(T,gi);const em=EM(T);
     html+=`<div class="panel"><h3>${G>1?VT.gname(gi)+'組':'総当たり'} <span class="muted">${st.played}/${st.total}試合${st.done?'・確定':''}</span></h3>
     <table class="tbl"><thead><tr><th class="l">順</th><th class="l">名前</th><th>勝</th><th>敗</th><th>勝点</th>${T.kind==='T'?'<th>試合</th>':''}<th>ゲーム</th><th>得失点</th></tr></thead><tbody>
-    ${st.rows.map(r=>`<tr class="${T.fmt==='gl'&&r.rank<=T.adv&&st.done?'q':''}"><td class="l">${st.played?r.rank:'-'}</td><td class="l"><b>${esc(r.ent.name)}</b>${r.ent.seed?` <span class="chip">第${r.ent.seed}シード</span>`:''}${r.ent.org?`<span class="org">${esc(r.ent.org)}</span>`:''}</td>
+    ${st.rows.map(r=>`<tr class="${T.fmt==='gl'&&r.rank<=T.adv&&st.done?'q':''}"><td class="l">${st.played?r.rank:'-'}</td><td class="l"><b>${esc(disp(r.ent))}</b>${r.ent.seed?` <span class="chip">第${r.ent.seed}シード</span>`:''}${r.ent.org?`<span class="org">${esc(r.ent.org)}</span>`:''}</td>
       <td>${r.w}</td><td>${r.l}</td><td><b>${r.pts}</b></td>${T.kind==='T'?`<td>${r.ma}-${r.mb}</td>`:''}<td>${r.ga}-${r.gb}</td><td>${r.pa-r.pb>0?'+':''}${r.pa-r.pb}</td></tr>`).join('')}</tbody></table>
     ${st.rows.some(r=>r.tied)&&st.played?'<div class="muted" style="margin-top:4px">同じ勝点は、該当者間の勝点→'+(T.kind==='T'?'試合の得失率→':'')+'ゲーム得失率→得失点率の順で決めています。</div>':''}
     <div style="margin-top:6px">${(()=>{let out='',rd=0;st.ms.forEach(m=>{if(m.rd!==rd){rd=m.rd;out+=`<div class="muted" style="margin-top:6px">第${rd}戦</div>`;}out+=matchCard(T,m.key,m.a,m.b,m.e,'');});return out;})()}</div></div>`;
@@ -323,7 +386,7 @@ function manualGroups(M,T){
   T.ents.forEach((e,i)=>{if(where[e.id]==null)where[e.id]=-1;});
   const opts=gi=>`<option value="-1">未割当</option>`+Array.from({length:G},(_,i)=>`<option value="${i}" ${gi===i?'selected':''}>${VT.gname(i)}組</option>`).join('');
   M.innerHTML=VNOTE+`<div class="panel"><h2>手動で組を割り当て</h2><div class="muted">各${T.kind==='T'?'チーム':'選手'}の組を選んでください。組内の並び順はこのリストの順です。</div>
-   <div id="mg">${T.ents.map(e=>`<div class="row" style="border-bottom:1px solid #eef1f5;padding:5px 0"><span class="grow"><b>${esc(e.name)}</b>${e.seed?` <span class="chip">第${e.seed}シード</span>`:''}${e.org?`<span class="org">${esc(e.org)}</span>`:''}</span><select class="gsel" data-id="${e.id}" style="width:100px">${opts(where[e.id])}</select></div>`).join('')}</div>
+   <div id="mg">${T.ents.map(e=>`<div class="row" style="border-bottom:1px solid #eef1f5;padding:5px 0"><span class="grow"><b>${esc(disp(e))}</b>${e.seed?` <span class="chip">第${e.seed}シード</span>`:''}${e.org?`<span class="org">${esc(e.org)}</span>`:''}</span><select class="gsel" data-id="${e.id}" style="width:100px">${opts(where[e.id])}</select></div>`).join('')}</div>
    <div id="mgSum" class="muted" style="margin-top:8px"></div>
    <div class="row end" style="margin-top:10px"><button class="btn" id="mgCancel">戻る</button><button class="btn pri" id="mgSave">この組み合わせで確定</button></div></div>`;
   const sum=()=>{const c=Array(G).fill(0);M.querySelectorAll('#mg select').forEach(s=>{if(+s.value>=0)c[+s.value]++;});$('#mgSum').textContent='人数：'+c.map((n,i)=>VT.gname(i)+n).join(' ');};
@@ -337,7 +400,7 @@ function manualGroups(M,T){
 }
 
 /* ---------- match card (winner on the left) ---------- */
-function sideName(T,id){const e=EM(T)[id];return e?`${esc(e.name)}${e.org?`<span class="org">${esc(e.org)}</span>`:''}`:'';}
+function sideName(T,id){const e=EM(T)[id];return e?`${esc(disp(e))}${e.org?`<span class="org">${esc(e.org)}</span>`:''}`:'';}
 function matchCard(T,key,a,b,e,label,disabled){
   const done=e&&e.done;
   let L=a,Rr=b;if(done&&e.w==='b'){L=b;Rr=a;}
@@ -363,58 +426,131 @@ function setRes(T,key,a,b,res){
 }
 
 /* ---------- score sheet ---------- */
+function autoWinPts(l){return VT.autoWinPts(l);}
 function quickOpts(bo,A,B){const n=VT.need(bo);let o=`<option value="">点数で入力</option>`;
   for(const [s,N] of [['a',A],['b',B]])for(let l=0;l<n;l++)o+=`<option value="win:${s}:${n}:${l}">${esc(N)} の勝ち ${n}-${l}</option>`;
   o+=`<option value="wo:a">${esc(B)} 棄権（${esc(A)} の勝ち）</option><option value="wo:b">${esc(A)} 棄権（${esc(B)} の勝ち）</option>`;return o;}
+function gameFromPair(g){
+  if(!g||g[0]===''||g[1]===''||g[0]==null||g[1]==null||isNaN(+g[0])||isNaN(+g[1])||+g[0]===+g[1])return {win:'',lose:''};
+  const a=+g[0],b=+g[1];return a>b?{win:'a',lose:String(b)}:{win:'b',lose:String(a)};
+}
 function gameGrid(id,bo,A,B,res){
   const gs=(res&&res.m==='pts'?res.games:[])||[];
-  let h=`<div class="gg" style="grid-template-columns:minmax(60px,1.4fr) repeat(${bo},minmax(34px,1fr))"><span></span>`;
+  const bothNeeded=gs.some(g=>{if(!g||g[0]===''||g[1]===''||g[0]==null||g[1]==null)return false;const lo=Math.min(+g[0],+g[1]),hi=Math.max(+g[0],+g[1]);const auto=autoWinPts(lo);return auto!=null&&hi!==auto;});
+  let h=`<div class="gLoseWrap${bothNeeded?' bothon':''}" data-wrap="${id}">`;
+  h+=`<div class="gLose" data-gid="${id}">`;
+  for(let i=0;i<bo;i++){
+    const {win,lose}=gameFromPair(gs[i]);
+    h+=`<div class="gamerow" data-gi="${i}">
+      <div class="ghd">G${i+1}</div>
+      <div class="gwho">
+        <button type="button" class="gw${win==='a'?' on':''}" data-w="a" data-gi="${i}" data-id="${id}">${esc(A||'A')} の勝ち</button>
+        <button type="button" class="gw${win==='b'?' on':''}" data-w="b" data-gi="${i}" data-id="${id}">${esc(B||'B')} の勝ち</button>
+      </div>
+      <div class="gpts"><label>取られた側の点</label>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-lose="${id}" data-gi="${i}" value="${esc(lose)}" placeholder="-">
+        <span class="gauto" data-auto="${id}" data-gi="${i}"></span></div>
+    </div>`;
+  }
+  h+=`</div>`;
+  h+=`<label class="chk"><input type="checkbox" data-both="${id}" ${bothNeeded?'checked':''}>両方の点数を入力する（特殊なスコア・点数が不明なとき）</label>`;
+  h+=`<div class="bothbox">`;
+  h+=`<div class="gg" style="grid-template-columns:minmax(60px,1.4fr) repeat(${bo},minmax(34px,1fr))"><span></span>`;
   for(let i=0;i<bo;i++)h+=`<span class="hd">G${i+1}</span>`;
-  for(const [s,N] of [[0,A],[1,B]]){h+=`<span class="nm">${esc(N||(s?'B':'A'))}</span>`;for(let i=0;i<bo;i++){const v=gs[i]?gs[i][s]:'';h+=`<input type="number" inputmode="numeric" min="0" max="99" data-g="${id}" data-gi="${i}" data-s="${s}" value="${v===''||v==null?'':v}">`;}}
-  h+='</div>';
+  for(const [side,N] of [[0,A],[1,B]]){h+=`<span class="nm">${esc(N||(side?'B':'A'))}</span>`;for(let i=0;i<bo;i++){const v=gs[i]?gs[i][side]:'';h+=`<input type="number" inputmode="numeric" min="0" max="99" data-g="${id}" data-gi="${i}" data-s="${side}" value="${v===''||v==null?'':v}">`;}}
+  h+=`</div></div>`;
   const q=res&&res.m==='win'?`win:${res.w}:${res.w==='a'?res.ga:res.gb}:${res.w==='a'?res.gb:res.ga}`:res&&res.m==='wo'?`wo:${res.w}`:'';
-  h+=`<select data-q="${id}" class="gsel">${quickOpts(bo,A||'A',B||'B').replace(`value="${q}"`,`value="${q}" selected`)}</select>`;
+  h+=`<select data-q="${id}" class="gsel">${quickOpts(bo,A||'A',B||'B').replace(`value="${q}"`,`value="${q}" selected`)}</select></div>`;
   return h;
 }
+function paintLose(root,id){
+  root.querySelectorAll(`[data-auto="${id}"]`).forEach(sp=>{
+    const i=sp.dataset.gi;const wrap=root.querySelector(`[data-wrap="${id}"]`)||root;
+    const row=wrap.querySelector(`.gamerow[data-gi="${i}"]`);
+    const win=row&&row.querySelector('.gw.on');const inp=wrap.querySelector(`[data-lose="${id}"][data-gi="${i}"]`);
+    const l=inp&&inp.value!==''?autoWinPts(inp.value):null;
+    if(!win){sp.textContent=l!=null?`→ 勝ち側 ${l}`:'';row&&row.classList.remove('on');return;}
+    if(l==null){sp.textContent='';row&&row.classList.remove('on');return;}
+    const w=win.dataset.w;const lose=+inp.value;
+    sp.textContent=w==='a'?`${l}-${lose}`:`${lose}-${l}`;
+    row&&row.classList.add('on');
+  });
+}
+function bindGrid(root,id){
+  const wrap=root.querySelector(`[data-wrap="${id}"]`);if(!wrap)return;
+  wrap.querySelectorAll(`.gw[data-id="${id}"]`).forEach(b=>b.onclick=ev=>{
+    ev.preventDefault();const row=b.closest('.gamerow');
+    row.querySelectorAll('.gw').forEach(x=>x.classList.toggle('on',x===b));
+    paintLose(root,id);
+    const inp=row.querySelector(`[data-lose="${id}"]`);if(inp)inp.focus();
+  });
+  const both=wrap.querySelector(`[data-both="${id}"]`);
+  if(both)both.onchange=()=>{wrap.classList.toggle('bothon',both.checked);};
+  let tmr;
+  wrap.querySelectorAll(`[data-lose="${id}"]`).forEach(inp=>{
+    inp.addEventListener('input',()=>{
+      inp.value=inp.value.replace(/\D/g,'');paintLose(root,id);
+      clearTimeout(tmr);
+      const go=()=>{const next=wrap.querySelector(`[data-lose="${id}"][data-gi="${+inp.dataset.gi+1}"]`);if(next){const row=next.closest('.gamerow');row&&row.scrollIntoView({block:'nearest'});next.focus();}};
+      if(inp.value.length>=2)go();
+      else if(inp.value.length===1)tmr=setTimeout(()=>{if(inp.value.length===1)go();},480);
+    });
+    inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();const next=wrap.querySelector(`[data-lose="${id}"][data-gi="${+inp.dataset.gi+1}"]`);if(next)next.focus();}});
+  });
+  paintLose(root,id);
+}
 function readGrid(root,id){
-  const q=root.querySelector(`[data-q="${id}"]`).value;
+  const qEl=root.querySelector(`[data-q="${id}"]`);const q=qEl?qEl.value:'';
   if(q.startsWith('win:')){const [,w,x,y]=q.split(':');return w==='a'?{m:'win',w,ga:+x,gb:+y}:{m:'win',w,ga:+y,gb:+x};}
   if(q.startsWith('wo:'))return {m:'wo',w:q.split(':')[1]};
-  const games=[];root.querySelectorAll(`[data-g="${id}"]`).forEach(inp=>{const i=+inp.dataset.gi,s=+inp.dataset.s;games[i]=games[i]||['',''];games[i][s]=inp.value===''?'':+inp.value;});
+  const wrap=root.querySelector(`[data-wrap="${id}"]`);
+  const both=wrap&&wrap.querySelector(`[data-both="${id}"]`)&&wrap.querySelector(`[data-both="${id}"]`).checked;
+  if(both){
+    const games=[];root.querySelectorAll(`[data-g="${id}"]`).forEach(inp=>{const i=+inp.dataset.gi,side=+inp.dataset.s;games[i]=games[i]||['',''];games[i][side]=inp.value===''?'':+inp.value;});
+    const g2=games.filter(g=>g&&g[0]!==''&&g[1]!=='');return g2.length?{m:'pts',games:g2}:null;
+  }
+  const games=[];
+  if(wrap)wrap.querySelectorAll(`.gamerow`).forEach(row=>{
+    const i=+row.dataset.gi;const wbtn=row.querySelector('.gw.on');const inp=row.querySelector(`[data-lose="${id}"]`);
+    if(!wbtn||!inp||inp.value==='')return;
+    const lose=+inp.value,win=autoWinPts(lose);if(win==null)return;
+    games[i]=wbtn.dataset.w==='a'?[win,lose]:[lose,win];
+  });
   const g2=games.filter(g=>g&&g[0]!==''&&g[1]!=='');return g2.length?{m:'pts',games:g2}:null;
 }
 function openScore(T,key,a,b){
   if(!a||!b)return;
-  const em=EM(T);const A=em[a].name,B=em[b].name;const cur=getRes(T,key,a,b);
+  const em=EM(T);const A=disp(em[a]),B=disp(em[b]);const cur=getRes(T,key,a,b);
   const ov=document.createElement('div');ov.className='ov';
   let body='';
   if(T.kind!=='T'){
-    body=`<div class="muted">ゲームごとの点数を入れるか、下のメニューで勝敗のみ・棄権を選んでください。</div>${gameGrid('x',T.bestOf,A,B,cur)}`;
+    body=`<div class="muted">各ゲームで勝った側をタップし、取られた側の点だけ入力してください（9点以下は11点、10点以上は+2で自動計算）。次のゲームへ自動で移ります。棄権や特殊な点数は下のメニュー／「両方の点数を入力する」を使います。</div>${gameGrid('x',T.bestOf,A,B,cur)}`;
   }else{
     const memA=(em[a].mem||'').split(/[、,，]/).map(s=>s.trim()).filter(Boolean),memB=(em[b].mem||'').split(/[、,，]/).map(s=>s.trim()).filter(Boolean);
     body=`<datalist id="dlA">${memA.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><datalist id="dlB">${memB.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
     <label class="f">チーム棄権</label><select id="twO" class="gsel"><option value="">なし</option><option value="a" ${cur&&cur.wo==='a'?'selected':''}>${esc(B)} 棄権（${esc(A)} の勝ち）</option><option value="b" ${cur&&cur.wo==='b'?'selected':''}>${esc(A)} 棄権（${esc(B)} の勝ち）</option></select>
     <div id="rbs">${T.team.rubbers.map((rb,i)=>{const x=((cur&&cur.rb)||[])[i]||{};return `<div class="rbk" data-rb="${i}"><div class="rt"><span>${esc(rb.l||`${i+1}番`)}・${rb.t==='D'?'ダブルス':'シングルス'}</span><span data-rbs="${i}"></span></div>
-      <div class="grid2" style="margin:4px 0"><input type="text" data-pa="${i}" list="dlA" value="${esc(x.pa||'')}" placeholder="${esc(A)}${rb.t==='D'?'（名前／名前）':''}" autocomplete="off" style="min-height:38px;font-size:15px"><input type="text" data-pb="${i}" list="dlB" value="${esc(x.pb||'')}" placeholder="${esc(B)}${rb.t==='D'?'（名前／名前）':''}" autocomplete="off" style="min-height:38px;font-size:15px"></div>
+      <div class="grid2" style="margin:4px 0"><input type="text" data-pa="${i}" list="dlA" value="${esc(x.pa||'')}" placeholder="${esc(em[a].name)}${rb.t==='D'?'（名前／名前）':''}" autocomplete="off" style="min-height:38px;font-size:15px"><input type="text" data-pb="${i}" list="dlB" value="${esc(x.pb||'')}" placeholder="${esc(em[b].name)}${rb.t==='D'?'（名前／名前）':''}" autocomplete="off" style="min-height:38px;font-size:15px"></div>
       ${gameGrid('r'+i,T.team.bestOf,x.pa||A,x.pb||B,x.r)}</div>`;}).join('')}</div>`;
   }
   ov.innerHTML=`<div class="sheet"><h3><span class="vbadge">仮想</span> スコア入力</h3><div class="muted">${esc(A)} vs ${esc(B)}</div>${body}
    <div class="sum" id="sSum"></div><div class="warn" id="sWarn"></div>
    <div class="row end" style="margin-top:8px"><button class="btn red" id="sClr">結果を消す</button><span class="grow"></span><button class="btn" id="sCan">キャンセル</button><button class="btn pri" id="sOk">保存</button></div></div>`;
   document.body.appendChild(ov);document.body.style.overflow='hidden';
+  if(T.kind!=='T')bindGrid(ov,'x');else T.team.rubbers.forEach((_,i)=>bindGrid(ov,'r'+i));
   const close=()=>{ov.remove();document.body.style.overflow='';};
   const read=()=>{if(T.kind!=='T')return readGrid(ov,'x');
     const wo=$('#twO').value;const rb=T.team.rubbers.map((_,i)=>({pa:ov.querySelector(`[data-pa="${i}"]`).value.trim(),pb:ov.querySelector(`[data-pb="${i}"]`).value.trim(),r:readGrid(ov,'r'+i)}));
     if(!wo&&rb.every(x=>!x.r&&!x.pa&&!x.pb))return null;return {wo:wo||null,rb};};
-  const upd=()=>{const res=read();const e=VT.evalMatch(T,res);let s='';
-    if(e.done){const wn=e.w==='a'?A:B,ln=e.w==='a'?B:A;s=`${wn} ${VT.scoreText(T,e)} ${ln}`;}
-    else if(res)s=T.kind==='T'?`途中 ${e.mga}-${e.mgb}`:`途中 ${e.ga}-${e.gb}`;
-    $('#sSum').textContent=s;
+  const upd=()=>{if(!ov.isConnected||!$('#sSum'))return;const res=read();const e=VT.evalMatch(T,res);let sum='';
+    if(e.done){const wn=e.w==='a'?A:B,ln=e.w==='a'?B:A;sum=`${wn} ${VT.scoreText(T,e)} ${ln}`;}
+    else if(res)sum=T.kind==='T'?`途中 ${e.mga}-${e.mgb}`:`途中 ${e.ga}-${e.gb}`;
+    $('#sSum').textContent=sum;
     let w=[];if(T.kind!=='T')w=e.warn||[];else{e.rbs&&e.rbs.forEach(r=>{const el=ov.querySelector(`[data-rbs="${r.i}"]`);ov.querySelector(`[data-rb="${r.i}"]`).classList.toggle('skip',r.skip);
       el.textContent=r.skip?'（決着済み）':r.e.done?((r.e.w==='a'?(r.pa||A):(r.pb||B))+' '+VT.scoreText({kind:'S'},r.e)):'';(r.e.warn||[]).forEach(x=>w.push(`${r.i+1}番: ${x}`));});
       ov.querySelectorAll('.rbk').forEach(x=>x.style.display=$('#twO').value?'none':'');}
     $('#sWarn').innerHTML=w.map(esc).join('<br>');};
-  ov.addEventListener('input',upd);ov.addEventListener('change',upd);upd();
+  ov.addEventListener('input',upd);ov.addEventListener('change',upd);ov.addEventListener('click',upd);upd();
   ov.onclick=ev=>{if(ev.target===ov)close();};
   $('#sCan').onclick=close;
   $('#sClr').onclick=()=>{if(!confirm('この試合の結果を消しますか？'))return;setRes(T,key,a,b,null);close();render();toast('消しました');};
@@ -437,10 +573,10 @@ function viewKO(M,T){
   if(T.fmt==='gl'&&!T.groups){M.innerHTML=html+`<div class="panel empty">先にグループの組み合わせを作ってください。<br><br><button class="btn pri" onclick="go('#/t/${T.id}/grp')">グループへ</button></div>`;return;}
   const k=VT.koRounds(T);
   const em=EM(T);
-  const pname=p=>p.bye?'―':p.id?esc(em[p.id]?em[p.id].name:'?'):esc(p.label||'未定');
+  const pname=p=>p.bye?'―':p.id?esc(em[p.id]?disp(em[p.id]):'?'):esc(p.label||'未定');
   html+=`<div class="panel"><div class="row"><span class="grow muted">${T.fmt==='gl'?(k.manual?'手動で配置した組み合わせ':'グループ順位から自動配置（同じ組はなるべく反対の山）'):(T.koDraw?'抽選番号 '+T.koDraw:'手動配置')}</span>
    ${T.fmt==='ko'?'<button class="btn sm" id="kRe">再抽選</button>':''}<button class="btn sm" id="kMan2">手動で編集</button>${T.fmt==='gl'&&k.manual?'<button class="btn sm" id="kAuto">自動に戻す</button>':''}<button class="btn sm" id="kImg">画像保存</button></div></div>
-   <div id="capK"><div class="panel">${k.champ?`<div class="champ">🏆 優勝　${esc(em[k.champ].name)}</div>`:''}<div class="br"><div class="brin">`;
+   <div id="capK"><div class="panel">${k.champ?`<div class="champ">🏆 優勝　${esc(disp(em[k.champ]))}</div>`:''}<div class="br"><div class="brin">`;
   k.rounds.forEach((r,ri)=>{
     html+=`<div class="col"><h4>${r.name}</h4><div class="cm">`;
     r.ms.forEach(m=>{const can=m.A.id&&m.B.id;const w=m.w;
@@ -469,9 +605,9 @@ function doKODraw(T){const seed=Math.floor(Math.random()*90000000)+10000000;T.ko
 function manualKO(M,T){
   const em=EM(T);let S,cur,opts;
   if(T.fmt==='ko'){S=T.koSlots?T.koSlots.length:VT.pow2(T.ents.length);if(S<VT.pow2(T.ents.length))S=VT.pow2(T.ents.length);cur=(T.koSlots||[]).slice();while(cur.length<S)cur.push(null);
-    opts=T.ents.map(e=>[e.id,e.name]);}
+    opts=T.ents.map(e=>[e.id,disp(e)]);}
   else{const a=VT.koSlotsFromGroups(T);S=a.S;cur=T.koManual&&T.koManual.length===S?T.koManual.slice():a.slots.map(s=>s?s.label:null);
-    opts=a.slots.filter(Boolean).map(s=>[s.label,s.label+(s.id?'（'+em[s.id].name+'）':'')]);}
+    opts=a.slots.filter(Boolean).map(s=>[s.label,s.label+(s.id?'（'+disp(em[s.id])+'）':'')]);}
   const sel=(i,v)=>`<select class="gsel" data-slot="${i}"><option value="">（不戦勝・空き）</option>${opts.map(([val,l])=>`<option value="${esc(val)}" ${val===v?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
   let rows='';for(let i=0;i<S;i+=2)rows+=`<div class="panel" style="padding:8px;margin:6px 0;background:#f7f9fc"><div class="muted">1回戦 第${i/2+1}試合</div>${sel(i,cur[i])}<div style="height:4px"></div>${sel(i+1,cur[i+1])}</div>`;
   M.innerHTML=VNOTE+`<div class="panel"><h2>トーナメントを手動で配置</h2><div class="muted">上から順にブラケットの位置です。${T.fmt==='gl'?'「A組1位」などの枠を置くと、順位確定時に自動で名前が入ります。':''}</div>${rows}
@@ -494,7 +630,7 @@ function viewResults(M,T){
     html+=`<div class="panel"><h3>${r.name}</h3>${ms.map(m=>matchCard(T,m.key,m.A.id,m.B.id,m.e,r.name)).join('')}</div>`;lines.push('',`■${r.name}`);ms.forEach(m=>lines.push(textLine(T,m.A.id,m.B.id,m.e)));});
     if(k.third&&k.third.e&&k.third.e.done){const t=k.third;any=true;html+=`<div class="panel"><h3>3位決定戦</h3>${matchCard(T,'third',t.A.id,t.B.id,t.e,'3位決定戦')}</div>`;lines.push('','■3位決定戦',textLine(T,t.A.id,t.B.id,t.e));}
     if(k.champ){html+=`<div class="champ">🏆 優勝　${esc(nm(T,k.champ))}</div>`;lines.push('',`優勝：${nm(T,k.champ)}`);}}
-  else if(T.groups){const s=VT.standings(T,0);if(s.done){html+=`<div class="champ">🏆 優勝　${esc(s.rows[0].ent.name)}</div>`;lines.push('',`優勝：${s.rows[0].ent.name}`);}}
+  else if(T.groups){const s=VT.standings(T,0);if(s.done){html+=`<div class="champ">🏆 優勝　${esc(disp(s.rows[0].ent))}</div>`;lines.push('',`優勝：${s.rows[0].ent.name}`);}}
   if(!any)html+='<div class="panel empty">まだ結果が入力されていません。</div>';
   html+='</div>';M.innerHTML=html;bindMatchCards(M,T);
   $('#rImg').onclick=()=>saveImage($('#capR'),T,'結果');
