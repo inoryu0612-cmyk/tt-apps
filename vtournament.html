@@ -70,17 +70,57 @@ table{border-collapse:collapse;width:100%}
 .bm .p.w{font-weight:700;color:var(--win);background:#fff5f6}.bm .p.tbd{color:#9aa4b2;font-style:italic}.bm .p.bye{color:#b5bdc8}
 .bm.na{cursor:default}
 .champ{background:#fff2c2;border:1px solid #ecd27a;border-radius:12px;padding:10px;text-align:center;font-weight:800;color:#6b4e00;margin:8px 0}
-.ov{position:fixed;inset:0;background:rgba(10,20,40,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
-@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:16px}}
-.sheet h3{margin:2px 0 8px;color:var(--ink)}
+.ov{position:fixed;inset:0;background:rgba(10,20,40,.45);z-index:90;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:640px;max-height:min(92dvh,100dvh - 6px);height:auto;overflow:hidden;border-radius:16px 16px 0 0;padding:0;display:flex;flex-direction:column;box-shadow:0 -8px 28px rgba(16,24,40,.18)}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:16px;max-height:90vh}}
+.sheet h3{font-size:16px;margin:0 0 4px;color:var(--ink);display:flex;align-items:center;gap:6px}
+.sheet-hd{flex:none;padding:8px 12px 6px;position:relative}
+.sheet-hd .grab{width:36px;height:4px;border-radius:2px;background:#d0d5dd;margin:0 auto 8px}
+.sheet-hd .x{position:absolute;right:8px;top:14px;min-height:40px;min-width:40px;border:0;background:none;font-size:22px;color:#556;cursor:pointer}
+.sheet-vs{font-weight:700;font-size:15px;text-align:center;line-height:1.35}
+.sheet-body{flex:1;min-height:0;overflow:hidden;padding:0 12px 4px}
+.sheet-body.scroll{overflow:auto}
+.sheet-foot{flex:none;padding:6px 10px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff}
+.gpills{display:flex;gap:4px;margin:4px 0 8px}
+.gpill{flex:1;min-width:0;min-height:40px;border:1px solid #c9d1dc;background:#fff;border-radius:9px;font-size:11.5px;font-weight:700;padding:3px 2px;line-height:1.15;cursor:pointer}
+.gpill small{display:block;font-weight:600;font-size:10px;opacity:.85}
+.gpill.cur{background:#1f4e78;color:#fff;border-color:#1f4e78}
+.gpill.ok{background:#fff5f6}
+.gpill.ok.cur{background:#1f4e78}
+.npad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.npad button{min-height:48px;border:1px solid #c9d1dc;background:#eef2f7;border-radius:10px;font-size:22px;font-weight:800;cursor:pointer;color:var(--ink)}
+.npad button:active{background:#d9e2ee}
+.npad button.wide{grid-column:span 2;font-size:14px;font-weight:700}
+.npad button.dim{opacity:.45}
+.npdeuce{display:none}
+.npad.deuce .npmain{display:none}
+.npad.deuce .npdeuce{display:contents}
+.gamerow{display:none;border:1px solid var(--line);border-radius:12px;padding:8px;margin:0 0 6px;background:#fbfcfe}
+.gamerow.cur{display:block}
+.gamerow.on{border-color:#8fb3e8;background:#f3f7fd}
+.rbk{display:none;border:0;padding:0;margin:0}
+.rbk.cur{display:block}
+.rbk.skip{opacity:.55}
+.rbnav{display:flex;gap:4px;overflow-x:auto;margin:0 0 6px;scrollbar-width:none}
+.rbnav button{flex:1 0 auto;min-width:52px;min-height:36px;border:1px solid #c9d1dc;background:#fff;border-radius:9px;font-size:12px;font-weight:700;padding:4px 6px;cursor:pointer}
+.rbnav button.cur{background:#1f4e78;color:#fff;border-color:#1f4e78}
+.rbnav button.ok{background:#fff5f6}
+.morein{margin:2px 0 0;font-size:13px;color:var(--sub)}
+.morein summary{cursor:pointer;padding:8px 0;list-style:none}
+.morein summary::-webkit-details-marker{display:none}
+.morein[open] summary{color:var(--acc2);font-weight:600}
+.sact{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.sact .btn{flex:1;min-width:0}
+#sNext{width:100%;margin-top:6px}
+@media (max-height:700px){.npad button{min-height:42px;font-size:20px}.gpill{min-height:34px}.sheet-hd{padding-top:6px}}
+
+
 .gg{display:grid;gap:4px;align-items:center;margin:6px 0}
 .gg input{min-height:40px;text-align:center;padding:4px 2px;font-size:16px}
 .gg .nm{font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gg .hd{font-size:11px;color:var(--sub);text-align:center}
 .entmeta{grid-column:2/4;font-size:11.5px;color:var(--sub);line-height:1.35;margin-top:-2px}
-.gamerow{border:1px solid var(--line);border-radius:12px;padding:8px;margin:6px 0;background:#fbfcfe}
-.gamerow.on{border-color:#8fb3e8;background:#f3f7fd}
+/* gamerow rules are with the sheet */
 .ghd{font-size:12px;font-weight:700;color:var(--acc2);margin-bottom:4px}
 .gwho{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .gw{min-height:42px;border:1px solid #c9d1dc;background:#fff;border-radius:10px;font-size:13.5px;font-weight:600;padding:6px 8px;cursor:pointer;line-height:1.25}
@@ -434,34 +474,88 @@ function gameFromPair(g){
   if(!g||g[0]===''||g[1]===''||g[0]==null||g[1]==null||isNaN(+g[0])||isNaN(+g[1])||+g[0]===+g[1])return {win:'',lose:''};
   const a=+g[0],b=+g[1];return a>b?{win:'a',lose:String(b)}:{win:'b',lose:String(a)};
 }
+function captureScroll(){
+  const br=document.querySelector('.br');
+  return {x:window.scrollX,y:window.scrollY,br:br?br.scrollLeft:0};
+}
+function restoreScroll(sc){
+  if(!sc)return;
+  const go=()=>{window.scrollTo(sc.x,sc.y);const br=document.querySelector('.br');if(br&&sc.br!=null)br.scrollLeft=sc.br;};
+  go();requestAnimationFrame(go);setTimeout(go,50);
+}
+function allPlayableMatches(T){
+  const out=[];
+  if(T.groups)T.groups.forEach((_,gi)=>VT.groupMatches(T,gi).forEach(m=>out.push({key:m.key,a:m.a,b:m.b,e:m.e,lab:(T.groups.length>1?VT.gname(gi)+'組 ':'')+'第'+m.rd+'戦'})));
+  if(T.fmt!=='rr'){const k=VT.koRounds(T);
+    k.rounds.forEach(r=>r.ms.forEach(m=>{if(m.A&&m.A.id&&m.B&&m.B.id)out.push({key:m.key,a:m.A.id,b:m.B.id,e:m.e,lab:r.name});}));
+    if(k.third&&k.third.A&&k.third.A.id&&k.third.B&&k.third.B.id)out.push({key:'third',a:k.third.A.id,b:k.third.B.id,e:k.third.e,lab:'3位決定戦'});}
+  return out;
+}
+function nextOpenMatch(T,key){
+  const all=allPlayableMatches(T);const i=all.findIndex(m=>m.key===key);
+  const rest=i<0?all:all.slice(i+1).concat(all.slice(0,i));
+  return rest.find(m=>m.a&&m.b&&!(m.e&&m.e.done))||null;
+}
+function numPadHtml(){
+  const main=[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" class="npmain" data-n="${n}">${n}</button>`).join('')
+    +`<button type="button" class="npmain" data-n="10plus">10＋</button><button type="button" class="npmain" data-n="0">0</button><button type="button" class="npmain" data-n="clr">消す</button>`;
+  const deuce=[10,11,12,13,14,15].map(n=>`<button type="button" class="npdeuce" data-n="${n}">${n}</button>`).join('')
+    +`<button type="button" class="npdeuce" data-n="16">16</button><button type="button" class="npdeuce" data-n="back">戻る</button><button type="button" class="npdeuce" data-n="clr">消す</button>`;
+  return `<div class="npad" id="nPad">${main}${deuce}</div>`;
+}
 function gameGrid(id,bo,A,B,res){
   const gs=(res&&res.m==='pts'?res.games:[])||[];
   const bothNeeded=gs.some(g=>{if(!g||g[0]===''||g[1]===''||g[0]==null||g[1]==null)return false;const lo=Math.min(+g[0],+g[1]),hi=Math.max(+g[0],+g[1]);const auto=autoWinPts(lo);return auto!=null&&hi!==auto;});
-  let h=`<div class="gLoseWrap${bothNeeded?' bothon':''}" data-wrap="${id}">`;
+  let first=0;for(let i=0;i<bo;i++){if(!gameFromPair(gs[i]).win){first=i;break;}if(i===bo-1)first=i;}
+  let h=`<div class="gLoseWrap${bothNeeded?' bothon':''}" data-wrap="${id}" data-bo="${bo}">`;
+  h+=`<div class="gpills" data-pills="${id}">`;
+  for(let i=0;i<bo;i++){const {win,lose}=gameFromPair(gs[i]);const sc=win&&lose!==''?(win==='a'?`${autoWinPts(lose)}-${lose}`:`${lose}-${autoWinPts(lose)}`):'';
+    h+=`<button type="button" class="gpill${i===first?' cur':''}${win?' ok':''}" data-go="${id}" data-gi="${i}">G${i+1}${sc?`<small>${sc}</small>`:''}</button>`;}
+  h+=`</div>`;
   h+=`<div class="gLose" data-gid="${id}">`;
   for(let i=0;i<bo;i++){
     const {win,lose}=gameFromPair(gs[i]);
-    h+=`<div class="gamerow" data-gi="${i}">
-      <div class="ghd">G${i+1}</div>
+    h+=`<div class="gamerow${i===first?' cur':''}" data-gi="${i}">
+      <div class="ghd">第${i+1}ゲーム</div>
       <div class="gwho">
         <button type="button" class="gw${win==='a'?' on':''}" data-w="a" data-gi="${i}" data-id="${id}">${esc(A||'A')} の勝ち</button>
         <button type="button" class="gw${win==='b'?' on':''}" data-w="b" data-gi="${i}" data-id="${id}">${esc(B||'B')} の勝ち</button>
       </div>
-      <div class="gpts"><label>取られた側の点</label>
-        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-lose="${id}" data-gi="${i}" value="${esc(lose)}" placeholder="-">
+      <div class="gpts"><label>取られた側</label>
+        <input type="text" inputmode="none" readonly maxlength="2" data-lose="${id}" data-gi="${i}" value="${esc(lose)}" placeholder="-">
         <span class="gauto" data-auto="${id}" data-gi="${i}"></span></div>
     </div>`;
   }
   h+=`</div>`;
-  h+=`<label class="chk"><input type="checkbox" data-both="${id}" ${bothNeeded?'checked':''}>両方の点数を入力する（特殊なスコア・点数が不明なとき）</label>`;
-  h+=`<div class="bothbox">`;
+  h+=`<details class="morein" ${bothNeeded?'open':''}><summary>棄権・勝敗のみ・両方の点数 ▾</summary>
+  <label class="chk"><input type="checkbox" data-both="${id}" ${bothNeeded?'checked':''}>両方の点数を入力する（特殊なスコア・点数が不明なとき）</label>
+  <div class="bothbox">`;
   h+=`<div class="gg" style="grid-template-columns:minmax(60px,1.4fr) repeat(${bo},minmax(34px,1fr))"><span></span>`;
   for(let i=0;i<bo;i++)h+=`<span class="hd">G${i+1}</span>`;
   for(const [side,N] of [[0,A],[1,B]]){h+=`<span class="nm">${esc(N||(side?'B':'A'))}</span>`;for(let i=0;i<bo;i++){const v=gs[i]?gs[i][side]:'';h+=`<input type="number" inputmode="numeric" min="0" max="99" data-g="${id}" data-gi="${i}" data-s="${side}" value="${v===''||v==null?'':v}">`;}}
   h+=`</div></div>`;
   const q=res&&res.m==='win'?`win:${res.w}:${res.w==='a'?res.ga:res.gb}:${res.w==='a'?res.gb:res.ga}`:res&&res.m==='wo'?`wo:${res.w}`:'';
-  h+=`<select data-q="${id}" class="gsel">${quickOpts(bo,A||'A',B||'B').replace(`value="${q}"`,`value="${q}" selected`)}</select></div>`;
+  h+=`<select data-q="${id}" class="gsel">${quickOpts(bo,A||'A',B||'B').replace(`value="${q}"`,`value="${q}" selected`)}</select></details></div>`;
   return h;
+}
+function paintPills(root,id){
+  const wrap=root.querySelector(`[data-wrap="${id}"]`);if(!wrap)return;
+  wrap.querySelectorAll(`[data-go="${id}"]`).forEach(p=>{
+    const i=+p.dataset.gi;const row=wrap.querySelector(`.gamerow[data-gi="${i}"]`);
+    const wbtn=row&&row.querySelector('.gw.on');const inp=wrap.querySelector(`[data-lose="${id}"][data-gi="${i}"]`);
+    const lose=inp&&inp.value!==''?+inp.value:NaN;const win=wbtn&&isFinite(lose)?autoWinPts(lose):null;
+    p.classList.toggle('ok',!!(wbtn&&win!=null));
+    const sm=p.querySelector('small');
+    const sc=wbtn&&win!=null?(wbtn.dataset.w==='a'?`${win}-${lose}`:`${lose}-${win}`):'';
+    if(sc){if(sm)sm.textContent=sc;else p.insertAdjacentHTML('beforeend',`<small>${sc}</small>`);}
+    else if(sm)sm.remove();
+  });
+}
+function showGame(root,id,i){
+  const wrap=root.querySelector(`[data-wrap="${id}"]`);if(!wrap)return;
+  wrap.querySelectorAll('.gamerow').forEach(r=>r.classList.toggle('cur',+r.dataset.gi===i));
+  wrap.querySelectorAll(`[data-go="${id}"]`).forEach(p=>p.classList.toggle('cur',+p.dataset.gi===i));
+  paintLose(root,id);paintPills(root,id);
 }
 function paintLose(root,id){
   root.querySelectorAll(`[data-auto="${id}"]`).forEach(sp=>{
@@ -475,29 +569,40 @@ function paintLose(root,id){
     sp.textContent=w==='a'?`${l}-${lose}`:`${lose}-${l}`;
     row&&row.classList.add('on');
   });
+  paintPills(root,id);
 }
-function bindGrid(root,id){
+function curGameIndex(wrap){const r=wrap.querySelector('.gamerow.cur');return r?+r.dataset.gi:0;}
+function bindGrid(root,id,onChange){
   const wrap=root.querySelector(`[data-wrap="${id}"]`);if(!wrap)return;
   wrap.querySelectorAll(`.gw[data-id="${id}"]`).forEach(b=>b.onclick=ev=>{
     ev.preventDefault();const row=b.closest('.gamerow');
     row.querySelectorAll('.gw').forEach(x=>x.classList.toggle('on',x===b));
-    paintLose(root,id);
-    const inp=row.querySelector(`[data-lose="${id}"]`);if(inp)inp.focus();
+    paintLose(root,id);if(onChange)onChange();
   });
+  wrap.querySelectorAll(`[data-go="${id}"]`).forEach(p=>p.onclick=ev=>{ev.preventDefault();showGame(root,id,+p.dataset.gi);});
   const both=wrap.querySelector(`[data-both="${id}"]`);
-  if(both)both.onchange=()=>{wrap.classList.toggle('bothon',both.checked);};
-  let tmr;
+  if(both)both.onchange=()=>{wrap.classList.toggle('bothon',both.checked);const body=root.querySelector('.sheet-body');if(body)body.classList.toggle('scroll',both.checked||(root.querySelector('.morein')&&root.querySelector('.morein').open));};
   wrap.querySelectorAll(`[data-lose="${id}"]`).forEach(inp=>{
-    inp.addEventListener('input',()=>{
-      inp.value=inp.value.replace(/\D/g,'');paintLose(root,id);
-      clearTimeout(tmr);
-      const go=()=>{const next=wrap.querySelector(`[data-lose="${id}"][data-gi="${+inp.dataset.gi+1}"]`);if(next){const row=next.closest('.gamerow');row&&row.scrollIntoView({block:'nearest'});next.focus();}};
-      if(inp.value.length>=2)go();
-      else if(inp.value.length===1)tmr=setTimeout(()=>{if(inp.value.length===1)go();},480);
-    });
-    inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();const next=wrap.querySelector(`[data-lose="${id}"][data-gi="${+inp.dataset.gi+1}"]`);if(next)next.focus();}});
+    inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'');paintLose(root,id);if(onChange)onChange();});
   });
-  paintLose(root,id);
+  paintLose(root,id);paintPills(root,id);
+}
+function applyLosePts(root,id,pts){
+  const wrap=root.querySelector(`[data-wrap="${id}"]`);if(!wrap)return false;
+  const i=curGameIndex(wrap);const row=wrap.querySelector(`.gamerow[data-gi="${i}"]`);
+  const wbtn=row&&row.querySelector('.gw.on');const inp=wrap.querySelector(`[data-lose="${id}"][data-gi="${i}"]`);
+  if(!inp)return false;
+  if(!wbtn){toast('先に勝った側を選んでください');return false;}
+  inp.value=String(pts);paintLose(root,id);
+  const bo=+(wrap.dataset.bo||5);
+  // advance to next empty game if this one is complete
+  const res=readGrid(root,id);const e=VT.evalRes(res,bo);
+  if(e.done)return true;
+  let next=null;
+  for(let j=i+1;j<bo;j++){const r=wrap.querySelector(`.gamerow[data-gi="${j}"]`);if(r&&!r.querySelector('.gw.on')){next=j;break;}}
+  if(next==null){for(let j=0;j<bo;j++){const r=wrap.querySelector(`.gamerow[data-gi="${j}"]`);const inp2=wrap.querySelector(`[data-lose="${id}"][data-gi="${j}"]`);if(r&&(!r.querySelector('.gw.on')||!inp2||inp2.value==='')){next=j;break;}}}
+  if(next!=null&&next!==i)showGame(root,id,next);
+  return true;
 }
 function readGrid(root,id){
   const qEl=root.querySelector(`[data-q="${id}"]`);const q=qEl?qEl.value:'';
@@ -518,45 +623,118 @@ function readGrid(root,id){
   });
   const g2=games.filter(g=>g&&g[0]!==''&&g[1]!=='');return g2.length?{m:'pts',games:g2}:null;
 }
-function openScore(T,key,a,b){
+function openScore(T,key,a,b,opts){
   if(!a||!b)return;
+  const sc=(opts&&opts.scroll)||captureScroll();
   const em=EM(T);const A=disp(em[a]),B=disp(em[b]);const cur=getRes(T,key,a,b);
-  const ov=document.createElement('div');ov.className='ov';
+  document.querySelectorAll('.ov').forEach(x=>x.remove());
+  const ov=document.createElement('div');ov.className='ov';ov.setAttribute('role','dialog');
+  const isT=T.kind==='T';
+  let startRb=0;
+  if(isT){const ev0=VT.evalMatch(T,cur);const rbs=ev0.rbs||[];startRb=rbs.findIndex(r=>!r.e.done&&!r.skip);if(startRb<0)startRb=0;}
   let body='';
-  if(T.kind!=='T'){
-    body=`<div class="muted">各ゲームで勝った側をタップし、取られた側の点だけ入力してください（9点以下は11点、10点以上は+2で自動計算）。次のゲームへ自動で移ります。棄権や特殊な点数は下のメニュー／「両方の点数を入力する」を使います。</div>${gameGrid('x',T.bestOf,A,B,cur)}`;
+  if(!isT){
+    body=`<div class="muted" style="margin-bottom:4px">勝った側をタップしてから、下の数字を押します。</div>${gameGrid('x',T.bestOf,A,B,cur)}`;
   }else{
     const memA=(em[a].mem||'').split(/[、,，]/).map(s=>s.trim()).filter(Boolean),memB=(em[b].mem||'').split(/[、,，]/).map(s=>s.trim()).filter(Boolean);
     body=`<datalist id="dlA">${memA.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><datalist id="dlB">${memB.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
-    <label class="f">チーム棄権</label><select id="twO" class="gsel"><option value="">なし</option><option value="a" ${cur&&cur.wo==='a'?'selected':''}>${esc(B)} 棄権（${esc(A)} の勝ち）</option><option value="b" ${cur&&cur.wo==='b'?'selected':''}>${esc(A)} 棄権（${esc(B)} の勝ち）</option></select>
-    <div id="rbs">${T.team.rubbers.map((rb,i)=>{const x=((cur&&cur.rb)||[])[i]||{};return `<div class="rbk" data-rb="${i}"><div class="rt"><span>${esc(rb.l||`${i+1}番`)}・${rb.t==='D'?'ダブルス':'シングルス'}</span><span data-rbs="${i}"></span></div>
+    <div class="rbnav" id="rbNav">${T.team.rubbers.map((rb,i)=>`<button type="button" data-rbi="${i}" class="${i===startRb?'cur':''}">${esc(rb.l||`${i+1}番`)}</button>`).join('')}</div>
+    <div id="rbs">${T.team.rubbers.map((rb,i)=>{const x=((cur&&cur.rb)||[])[i]||{};return `<div class="rbk${i===startRb?' cur':''}" data-rb="${i}"><div class="rt"><span>${esc(rb.l||`${i+1}番`)}・${rb.t==='D'?'ダブルス':'シングルス'}</span><span data-rbs="${i}"></span></div>
       <div class="grid2" style="margin:4px 0"><input type="text" data-pa="${i}" list="dlA" value="${esc(x.pa||'')}" placeholder="${esc(em[a].name)}${rb.t==='D'?'（名前／名前）':''}" autocomplete="off" style="min-height:38px;font-size:15px"><input type="text" data-pb="${i}" list="dlB" value="${esc(x.pb||'')}" placeholder="${esc(em[b].name)}${rb.t==='D'?'（名前／名前）':''}" autocomplete="off" style="min-height:38px;font-size:15px"></div>
-      ${gameGrid('r'+i,T.team.bestOf,x.pa||A,x.pb||B,x.r)}</div>`;}).join('')}</div>`;
+      ${gameGrid('r'+i,T.team.bestOf,x.pa||A,x.pb||B,x.r)}</div>`;}).join('')}</div>
+    <details class="morein" id="tMore"><summary>チーム棄権 ▾</summary>
+    <label class="f">チーム棄権</label><select id="twO" class="gsel"><option value="">なし</option><option value="a" ${cur&&cur.wo==='a'?'selected':''}>${esc(B)} 棄権（${esc(A)} の勝ち）</option><option value="b" ${cur&&cur.wo==='b'?'selected':''}>${esc(A)} 棄権（${esc(B)} の勝ち）</option></select></details>`;
   }
-  ov.innerHTML=`<div class="sheet"><h3><span class="vbadge">仮想</span> スコア入力</h3><div class="muted">${esc(A)} vs ${esc(B)}</div>${body}
-   <div class="sum" id="sSum"></div><div class="warn" id="sWarn"></div>
-   <div class="row end" style="margin-top:8px"><button class="btn red" id="sClr">結果を消す</button><span class="grow"></span><button class="btn" id="sCan">キャンセル</button><button class="btn pri" id="sOk">保存</button></div></div>`;
-  document.body.appendChild(ov);document.body.style.overflow='hidden';
-  if(T.kind!=='T')bindGrid(ov,'x');else T.team.rubbers.forEach((_,i)=>bindGrid(ov,'r'+i));
-  const close=()=>{ov.remove();document.body.style.overflow='';};
-  const read=()=>{if(T.kind!=='T')return readGrid(ov,'x');
-    const wo=$('#twO').value;const rb=T.team.rubbers.map((_,i)=>({pa:ov.querySelector(`[data-pa="${i}"]`).value.trim(),pb:ov.querySelector(`[data-pb="${i}"]`).value.trim(),r:readGrid(ov,'r'+i)}));
+  ov.innerHTML=`<div class="sheet"><div class="sheet-hd"><div class="grab"></div><button type="button" class="x" id="sX" aria-label="閉じる">×</button>
+    <h3><span class="vbadge">仮想</span> スコア入力</h3><div class="sheet-vs">${esc(A)} vs ${esc(B)}</div></div>
+    <div class="sheet-body" id="sBody">${body}</div>
+    <div class="sheet-foot">
+      <div class="sum" id="sSum"></div><div class="warn" id="sWarn"></div>
+      ${numPadHtml()}
+      <div class="sact"><button type="button" class="btn red sm" id="sClr">結果を消す</button><button type="button" class="btn sm" id="sCan">閉じる</button><button type="button" class="btn pri sm" id="sOk">保存</button></div>
+      <button type="button" class="btn v" id="sNext" style="display:none">次の未入力試合へ →</button>
+    </div></div>`;
+  document.body.appendChild(ov);document.body.style.overflow='hidden';const tg=document.querySelector('#toast');if(tg)tg.classList.remove('on');
+  const read=()=>{if(!isT)return readGrid(ov,'x');
+    const wo=($('#twO')&&$('#twO').value)||'';const rb=T.team.rubbers.map((_,i)=>({pa:ov.querySelector(`[data-pa="${i}"]`).value.trim(),pb:ov.querySelector(`[data-pb="${i}"]`).value.trim(),r:readGrid(ov,'r'+i)}));
     if(!wo&&rb.every(x=>!x.r&&!x.pa&&!x.pb))return null;return {wo:wo||null,rb};};
+  let lastSaved=JSON.stringify(cur||null);
+  const silentSave=()=>{const res=read();const sig=JSON.stringify(res||null);if(sig===lastSaved)return;setRes(T,key,a,b,res);lastSaved=sig;};
+  const close=(rerender)=>{ov.remove();document.body.style.overflow='';if(rerender!==false){render();restoreScroll(sc);}};
+  const refreshNext=()=>{
+    const nx=nextOpenMatch(T,key);const btn=$('#sNext');if(!btn)return;
+    const e=VT.evalMatch(T,read());
+    if(e.done&&nx){btn.style.display='';btn.textContent=`次の未入力試合へ（${nx.lab}） →`;btn.dataset.has='1';}
+    else {btn.style.display='none';btn.dataset.has='';}
+  };
+  const showRb=i=>{
+    ov.querySelectorAll('.rbk').forEach(r=>r.classList.toggle('cur',+r.dataset.rb===i));
+    ov.querySelectorAll('#rbNav button').forEach(b=>b.classList.toggle('cur',+b.dataset.rbi===i));
+  };
+  const maybeAdvanceRb=()=>{
+    if(!isT)return;
+    const ev=VT.evalMatch(T,read());
+    if(ev.done)return;
+    const curI=[...ov.querySelectorAll('.rbk')].findIndex(r=>r.classList.contains('cur'));
+    const curR=ev.rbs&&ev.rbs[curI];
+    if(!(curR&&curR.e.done))return;
+    const next=(ev.rbs||[]).findIndex((r,idx)=>idx>curI&&!r.e.done&&!r.skip);
+    if(next>=0)showRb(next);
+  };
   const upd=()=>{if(!ov.isConnected||!$('#sSum'))return;const res=read();const e=VT.evalMatch(T,res);let sum='';
     if(e.done){const wn=e.w==='a'?A:B,ln=e.w==='a'?B:A;sum=`${wn} ${VT.scoreText(T,e)} ${ln}`;}
-    else if(res)sum=T.kind==='T'?`途中 ${e.mga}-${e.mgb}`:`途中 ${e.ga}-${e.gb}`;
+    else if(res)sum=isT?`途中 ${e.mga}-${e.mgb}`:`途中 ${e.ga}-${e.gb}`;
     $('#sSum').textContent=sum;
-    let w=[];if(T.kind!=='T')w=e.warn||[];else{e.rbs&&e.rbs.forEach(r=>{const el=ov.querySelector(`[data-rbs="${r.i}"]`);ov.querySelector(`[data-rb="${r.i}"]`).classList.toggle('skip',r.skip);
-      el.textContent=r.skip?'（決着済み）':r.e.done?((r.e.w==='a'?(r.pa||A):(r.pb||B))+' '+VT.scoreText({kind:'S'},r.e)):'';(r.e.warn||[]).forEach(x=>w.push(`${r.i+1}番: ${x}`));});
-      ov.querySelectorAll('.rbk').forEach(x=>x.style.display=$('#twO').value?'none':'');}
-    $('#sWarn').innerHTML=w.map(esc).join('<br>');};
-  ov.addEventListener('input',upd);ov.addEventListener('change',upd);ov.addEventListener('click',upd);upd();
-  ov.onclick=ev=>{if(ev.target===ov)close();};
-  $('#sCan').onclick=close;
-  $('#sClr').onclick=()=>{if(!confirm('この試合の結果を消しますか？'))return;setRes(T,key,a,b,null);close();render();toast('消しました');};
+    let w=[];if(!isT)w=e.warn||[];else{e.rbs&&e.rbs.forEach(r=>{const el=ov.querySelector(`[data-rbs="${r.i}"]`);const box=ov.querySelector(`[data-rb="${r.i}"]`);if(box)box.classList.toggle('skip',r.skip);
+      if(el)el.textContent=r.skip?'（決着済み）':r.e.done?((r.e.w==='a'?(r.pa||A):(r.pb||B))+' '+VT.scoreText({kind:'S'},r.e)):'';(r.e.warn||[]).forEach(x=>w.push(`${r.i+1}番: ${x}`));});
+      const nav=ov.querySelectorAll('#rbNav button');nav.forEach((b,i)=>{const r=e.rbs&&e.rbs[i];b.classList.toggle('ok',!!(r&&r.e.done));});
+      const wo=$('#twO')&&$('#twO').value;ov.querySelector('#rbs')&&(ov.querySelector('#rbs').style.display=wo?'none':'');ov.querySelector('#rbNav')&&(ov.querySelector('#rbNav').style.display=wo?'none':'');}
+    $('#sWarn').innerHTML=w.map(esc).join('<br>');
+    if(e.done)silentSave();
+    refreshNext();
+  };
+  const afterPts=()=>{
+    const res=read();const e=VT.evalMatch(T,res);
+    if(isT&&!e.done)maybeAdvanceRb();
+    if(e.done){silentSave();toast('保存しました');}
+    else silentSave();
+    upd();
+  };
+  if(!isT)bindGrid(ov,'x',upd);else T.team.rubbers.forEach((_,i)=>bindGrid(ov,'r'+i,upd));
+  if(isT)ov.querySelectorAll('#rbNav button').forEach(b=>b.onclick=()=>showRb(+b.dataset.rbi));
+  const pad=$('#nPad');
+  pad.querySelectorAll('button').forEach(b=>b.onclick=ev=>{
+    ev.preventDefault();ev.stopPropagation();
+    const n=b.dataset.n;
+    if(n==='10plus'){pad.classList.add('deuce');return;}
+    if(n==='back'){pad.classList.remove('deuce');return;}
+    const gridId=isT?('r'+([...ov.querySelectorAll('.rbk')].findIndex(r=>r.classList.contains('cur')))):'x';
+    if(n==='clr'){
+      const wrap=ov.querySelector(`[data-wrap="${gridId}"]`);const i=wrap?curGameIndex(wrap):0;
+      const inp=ov.querySelector(`[data-lose="${gridId}"][data-gi="${i}"]`);if(inp)inp.value='';
+      const row=wrap&&wrap.querySelector(`.gamerow[data-gi="${i}"]`);if(row)row.querySelectorAll('.gw').forEach(x=>x.classList.remove('on'));
+      paintLose(ov,gridId);upd();return;
+    }
+    const pts=+n;if(!isFinite(pts))return;
+    if(applyLosePts(ov,gridId,pts)){pad.classList.remove('deuce');afterPts();}
+  });
+  ov.querySelectorAll('.morein').forEach(d=>d.addEventListener('toggle',()=>{const body=$('#sBody');if(body)body.classList.toggle('scroll',d.open);}));
+  ov.addEventListener('input',upd);ov.addEventListener('change',upd);upd();
+  ov.onclick=ev=>{if(ev.target===ov){silentSave();close();}};
+  $('#sX').onclick=$('#sCan').onclick=()=>{silentSave();close();};
+  $('#sClr').onclick=()=>{if(!confirm('この試合の結果を消しますか？'))return;setRes(T,key,a,b,null);close();toast('消しました');};
   $('#sOk').onclick=()=>{const res=read();const e=VT.evalMatch(T,res);
     if(res&&!e.done&&!confirm('まだ勝敗が決まっていません（途中経過として保存します）。よろしいですか？'))return;
-    setRes(T,key,a,b,res);close();render();toast('保存しました');};
+    setRes(T,key,a,b,res);toast('保存しました');close();};
+  $('#sNext').onclick=()=>{silentSave();
+    // recompute after save so KO slots fill
+    const tmp=document.createElement('div'); // keep scroll
+    ov.remove();document.body.style.overflow='';
+    render();restoreScroll(sc);
+    const nx=nextOpenMatch(T,key);
+    if(nx)openScore(T,nx.key,nx.a,nx.b,{scroll:sc});
+    else toast('未入力の試合はありません');
+  };
 }
 
 /* ---------- knockout ---------- */
