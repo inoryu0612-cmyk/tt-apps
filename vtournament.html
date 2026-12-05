@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-build="20261205d">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -90,11 +90,19 @@ table{border-collapse:collapse;width:100%}
 .npad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .npad button{min-height:48px;border:1px solid #c9d1dc;background:#eef2f7;border-radius:10px;font-size:22px;font-weight:800;cursor:pointer;color:var(--ink)}
 .npad button:active{background:#d9e2ee}
-.npad button.wide{grid-column:span 2;font-size:14px;font-weight:700}
+ .npad button.wide{grid-column:span 2;font-size:14px;font-weight:700}
 .npad button.dim{opacity:.45}
-.npdeuce{display:none}
-.npad.deuce .npmain{display:none}
-.npad.deuce .npdeuce{display:contents}
+.npad.off{display:none}
+.deucebox{display:none;padding:2px 0 4px}
+.deucebox.on{display:block}
+.deucebox .dlab{font-size:12px;color:var(--sub);font-weight:600;text-align:center;margin-bottom:4px}
+.deucebox .drow{display:grid;grid-template-columns:64px 1fr 64px;gap:8px;align-items:center;margin:4px 0}
+.deucebox .drow button{min-height:56px;border:1px solid #c9d1dc;background:#eef2f7;border-radius:12px;font-size:28px;font-weight:800;cursor:pointer}
+.deucebox .dnum{text-align:center;font-size:44px;font-weight:800;line-height:1.1}
+.deucebox .dprev{text-align:center;font-weight:800;font-size:16px;margin:4px 0 8px}
+.deucebox .dquick{display:flex;gap:4px;margin:0 0 8px}
+.deucebox .dquick button{flex:1;min-height:40px;border:1px solid #c9d1dc;background:#fff;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer}
+.deucebox .dquick button.on{background:#1f4e78;color:#fff;border-color:#1f4e78}
 .gamerow{display:none;border:1px solid var(--line);border-radius:12px;padding:8px;margin:0 0 6px;background:#fbfcfe}
 .gamerow.cur{display:block}
 .gamerow.on{border-color:#8fb3e8;background:#f3f7fd}
@@ -154,7 +162,7 @@ table{border-collapse:collapse;width:100%}
 <main id="main"></main>
 <div class="toast" id="toast"></div>
 <datalist id="dlPlayers"></datalist>
-<script src="vtournament/core.js"></script>
+<script src="vtournament/core.js?v=20261205d"></script>
 <script>
 'use strict';
 const LS='vtournament.v1';
@@ -499,9 +507,16 @@ function nextOpenMatch(T,key){
 function numPadHtml(){
   const main=[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" class="npmain" data-n="${n}">${n}</button>`).join('')
     +`<button type="button" class="npmain" data-n="10plus">10＋</button><button type="button" class="npmain" data-n="0">0</button><button type="button" class="npmain" data-n="clr">消す</button>`;
-  const deuce=[10,11,12,13,14,15].map(n=>`<button type="button" class="npdeuce" data-n="${n}">${n}</button>`).join('')
-    +`<button type="button" class="npdeuce" data-n="16">16</button><button type="button" class="npdeuce" data-n="back">戻る</button><button type="button" class="npdeuce" data-n="clr">消す</button>`;
-  return `<div class="npad" id="nPad">${main}${deuce}</div>`;
+  const q=[10,11,12,13,14,15].map(n=>`<button type="button" data-dq="${n}">${n}</button>`).join('');
+  return `<div class="npad" id="nPad">${main}</div>
+    <div class="deucebox" id="deuceBox">
+      <div class="dlab">取られた側の点（デュース）</div>
+      <div class="drow"><button type="button" id="dMinus" aria-label="1点減らす">−</button><div class="dnum" id="dNum">10</div><button type="button" id="dPlus" aria-label="1点増やす">＋</button></div>
+      <div class="dprev" id="dPrev">勝ち側は 12 点（12-10）</div>
+      <div class="dquick">${q}</div>
+      <button type="button" class="btn pri" id="dOk" style="width:100%;min-height:44px">この点数で確定</button>
+      <button type="button" class="btn" id="dBack" style="width:100%;margin-top:6px">数字パッドに戻る</button>
+    </div>`;
 }
 function gameGrid(id,bo,A,B,res){
   const gs=(res&&res.m==='pts'?res.games:[])||[];
@@ -702,13 +717,29 @@ function openScore(T,key,a,b,opts){
   };
   if(!isT)bindGrid(ov,'x',upd);else T.team.rubbers.forEach((_,i)=>bindGrid(ov,'r'+i,upd));
   if(isT)ov.querySelectorAll('#rbNav button').forEach(b=>b.onclick=()=>showRb(+b.dataset.rbi));
-  const pad=$('#nPad');
+  const pad=$('#nPad');const dbox=$('#deuceBox');
+  let dVal=10;
+  const curGridId=()=>isT?('r'+([...ov.querySelectorAll('.rbk')].findIndex(r=>r.classList.contains('cur')))):'x';
+  const showDeuce=on=>{pad.classList.toggle('off',!!on);dbox.classList.toggle('on',!!on);if(on){dVal=10;paintDeuce();}};
+  const paintDeuce=()=>{
+    const lose=dVal,win=autoWinPts(lose);
+    $('#dNum').textContent=String(lose);
+    const gid=curGridId();const wrap=ov.querySelector(`[data-wrap="${gid}"]`);
+    const row=wrap&&wrap.querySelector('.gamerow.cur');const wbtn=row&&row.querySelector('.gw.on');
+    const sc=wbtn?(wbtn.dataset.w==='a'?`${win}-${lose}`:`${lose}-${win}`):`${win}-${lose}`;
+    $('#dPrev').textContent=wbtn?`このゲームは ${sc}`:`勝ち側は ${win} 点（${win}-${lose}）`;
+    dbox.querySelectorAll('[data-dq]').forEach(b=>b.classList.toggle('on',+b.dataset.dq===lose));
+    const m=$('#dMinus');if(m)m.disabled=lose<=10;
+  };
+  const commitDeuce=pts=>{
+    if(!applyLosePts(ov,curGridId(),pts))return;
+    showDeuce(false);afterPts();
+  };
   pad.querySelectorAll('button').forEach(b=>b.onclick=ev=>{
     ev.preventDefault();ev.stopPropagation();
     const n=b.dataset.n;
-    if(n==='10plus'){pad.classList.add('deuce');return;}
-    if(n==='back'){pad.classList.remove('deuce');return;}
-    const gridId=isT?('r'+([...ov.querySelectorAll('.rbk')].findIndex(r=>r.classList.contains('cur')))):'x';
+    if(n==='10plus'){showDeuce(true);return;}
+    const gridId=curGridId();
     if(n==='clr'){
       const wrap=ov.querySelector(`[data-wrap="${gridId}"]`);const i=wrap?curGameIndex(wrap):0;
       const inp=ov.querySelector(`[data-lose="${gridId}"][data-gi="${i}"]`);if(inp)inp.value='';
@@ -716,8 +747,13 @@ function openScore(T,key,a,b,opts){
       paintLose(ov,gridId);upd();return;
     }
     const pts=+n;if(!isFinite(pts))return;
-    if(applyLosePts(ov,gridId,pts)){pad.classList.remove('deuce');afterPts();}
+    if(applyLosePts(ov,gridId,pts))afterPts();
   });
+  $('#dMinus').onclick=ev=>{ev.preventDefault();if(dVal>10){dVal--;paintDeuce();}};
+  $('#dPlus').onclick=ev=>{ev.preventDefault();if(dVal<99){dVal++;paintDeuce();}};
+  $('#dOk').onclick=ev=>{ev.preventDefault();commitDeuce(dVal);};
+  $('#dBack').onclick=ev=>{ev.preventDefault();showDeuce(false);};
+  dbox.querySelectorAll('[data-dq]').forEach(b=>b.onclick=ev=>{ev.preventDefault();dVal=+b.dataset.dq;paintDeuce();commitDeuce(dVal);});
   ov.querySelectorAll('.morein').forEach(d=>d.addEventListener('toggle',()=>{const body=$('#sBody');if(body)body.classList.toggle('scroll',d.open);}));
   ov.addEventListener('input',upd);ov.addEventListener('change',upd);upd();
   ov.onclick=ev=>{if(ev.target===ov){silentSave();close();}};
