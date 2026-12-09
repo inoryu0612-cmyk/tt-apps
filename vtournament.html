@@ -185,7 +185,7 @@ const EM=T=>VT.entMap(T);
 function disp(e){return e?((e.flag?e.flag+' ':'')+(e.name||'')):'';}
 function nm(T,id){const e=EM(T)[id];return e?disp(e):'';}
 function rankNote(e){if(!e||!e.rank)return '';let t='ランキング'+e.rank+'位';if(e.pts!=null)t+='・'+e.pts+'pt';if(e.host)t+='（開催地シード'+(e.seed||'')+'）';else if(e.orig)t+='（元表記 '+e.orig+'）';return t;}
-let PRESETS=null;
+let PRESETS=null;let PSI=0;
 function loadPresets(){if(PRESETS)return Promise.resolve(PRESETS);
   return fetch('vtournament/presets.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{PRESETS=d.presets||[];return PRESETS;}).catch(()=>{PRESETS=[];return PRESETS;});}
 function fmtDate(s){if(!s)return'';const d=new Date(s);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;}
@@ -347,10 +347,13 @@ function viewEnts(M,T){
   loadPresets().then(list=>{
     const box=$('#presetBox');if(!box)return;
     if(!list.length){box.remove();return;}
-    const P=list[0];
+    if(PSI>=list.length)PSI=0;
+    const selHtml=()=>list.length>1?`<div class="seg" id="psSel" style="margin-bottom:8px">${list.map((p,i)=>`<button type="button" data-pi="${i}" class="${i===PSI?'on':''}">${esc(p.short||p.title)}</button>`).join('')}</div>`:'';
+    const bindSel=()=>box.querySelectorAll('#psSel button').forEach(b=>b.onclick=()=>{PSI=+b.dataset.pi;show();});
+    const show=()=>{const P=list[PSI];if(P.type==='kokutai'){showK(P);return;}
     const src=P.source||{};const host=P.host||{};
     const reps=(P.replacements||[]).map(r=>`${r.rank}位 ${r.from}→${r.to}`).join('、');
-    box.innerHTML=`<h2>プリセットから追加</h2>
+    box.innerHTML=`<h2>プリセットから追加</h2>${selHtml()}
       <div><b>${esc(P.title)}</b></div>
       <div class="srcnote">出典：${esc(src.name||'')}「${esc(src.title||'')}」（${esc(src.date||'')}）<br>
       <a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.url)}</a><br>
@@ -367,7 +370,7 @@ function viewEnts(M,T){
       const h=rows.find(x=>x.host);
       $('#psHint').textContent=useH&&h?`${rows.length}チーム（開催地 ${h.flag||''}${h.name} はランキング${h.rank}位→第${h.seed}シード）`:`${rows.length}チーム`;};
     box.querySelectorAll('#psN button').forEach(b=>b.onclick=()=>{box.querySelectorAll('#psN button').forEach(x=>x.classList.remove('on'));b.classList.add('on');hint();});
-    if($('#psHost'))$('#psHost').onchange=hint;$('#psSeed').onchange=hint;hint();
+    if($('#psHost'))$('#psHost').onchange=hint;$('#psSeed').onchange=hint;hint();bindSel();
     $('#psAdd').onclick=ev=>{if(ev&&ev.preventDefault)ev.preventDefault();
       const n=nVal();const asSeed=$('#psSeed').checked;
       const useH=$('#psHost')&&$('#psHost').checked&&n>=+(host.seed||0);
@@ -383,6 +386,41 @@ function viewEnts(M,T){
       T.source.push({preset:P.id,title:P.title,url:src.url,date:src.date,note:src.note,host:useH?host:null,n,at:new Date().toISOString()});
       touch(T);render();toast(`${rows.length}チームを追加しました`);
     };
+    };
+    const showK=P=>{
+      const src=P.source||{};const F=P.format||null;
+      const regs=[...new Set(P.teams.map(t=>t.region))];
+      const mark=b=>b==='出身'?'<span class="chip">出身</span>':'<span class="chip gold">ゆかり</span>';
+      box.innerHTML=`<h2>プリセットから追加</h2>${selHtml()}
+        <div><b>${esc(P.title)}</b></div>
+        <div class="srcnote">${esc(src.note||'')}</div>
+        <label class="f">追加する範囲</label>
+        <select id="psReg" class="gsel"><option value="">全47都道府県</option>${regs.map(r=>`<option value="${esc(r)}">${esc(r)}ブロックだけ</option>`).join('')}</select>
+        <label class="chk"><input type="checkbox" id="psSeed" checked>チーム力の順にシード番号を付ける</label>
+        ${F?`<label class="chk"><input type="checkbox" id="psFmt" checked>団体戦の形式を${esc(F.label)}にする</label>`:''}
+        <details class="morein"><summary>都道府県ごとのメンバーを見る ▾</summary><div class="srcnote">${P.teams.map(t=>`<div style="margin:6px 0"><b>${esc(t.name)}</b>（チーム力${t.seed}位）<br>${t.members.map(m=>`${esc(m.name)}${m.aff?'（'+esc(m.aff)+'）':''} ${mark(m.basis)}<br><span style="font-size:11px">${esc(m.detail)}</span>`).join('<br>')}</div>`).join('')}</div></details>
+        <div class="muted" id="psHint" style="margin:6px 0"></div>
+        <button type="button" class="btn pri" style="width:100%" id="psAdd">プリセットを追加</button>`;
+      const pick=()=>{const r=$('#psReg').value;return P.teams.filter(t=>!r||t.region===r).slice().sort((a,b)=>a.seed-b.seed).map((t,i)=>Object.assign({},t,{seedN:i+1}));};
+      const hint=()=>{const rows=pick();$('#psHint').textContent=`${rows.length}チーム・${rows.length*3}人（メンバー欄に3人ずつ入ります）`;};
+      $('#psReg').onchange=hint;hint();bindSel();
+      $('#psAdd').onclick=ev=>{if(ev&&ev.preventDefault)ev.preventDefault();
+        const rows=pick();const asSeed=$('#psSeed').checked;const cat=P.gender+KINDS[P.kind];
+        if(T.kind!==P.kind||T.gender!==P.gender){if(confirm(`このプリセットは${cat}向けです。種目を${cat}に変更して追加しますか？`)){T.kind=P.kind;T.gender=P.gender;}else if(!confirm('種目はそのまま、チーム名とメンバーを追加しますか？'))return;}
+        const have=new Set(T.ents.map(e=>e.name));
+        const clash=rows.filter(r=>have.has(r.name));
+        if(clash.length&&!confirm(`すでに入っている名前が${clash.length}あります（${clash.slice(0,5).map(x=>x.name).join('、')}${clash.length>5?'…':''}）。重複して追加しますか？`))return;
+        if(T.ents.length&&!clash.length&&!confirm(`いまの参加者（${T.ents.length}）に、${rows.length}チームを追加します。よろしいですか？`))return;
+        let fm='';
+        if(F&&$('#psFmt')&&$('#psFmt').checked&&T.kind==='T'){const played=Object.keys(T.gm||{}).length||Object.keys(T.kr||{}).length;
+          if(played)fm='（試合結果があるので形式は変えていません）';else T.team=Object.assign({},T.team||{},{rubbers:F.rubbers.map(r=>Object.assign({},r)),need:F.need,bestOf:F.bestOf});}
+        for(const t of rows){T.ents.push({id:uid('e'),name:t.name,org:t.region||'',seed:asSeed?t.seedN:null,mem:t.members.map(m=>m.name).join('、')});}
+        T.source=T.source||[];
+        T.source.push({preset:P.id,title:P.title,date:src.date,note:src.note,n:rows.length,at:new Date().toISOString()});
+        touch(T);render();toast(`${rows.length}チームを追加しました${fm}`);
+      };
+    };
+    show();
   });
 }
 
