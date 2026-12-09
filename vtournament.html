@@ -332,7 +332,7 @@ function viewEnts(M,T){
     <div class="sub"><input type="number" data-k="seed" data-i="${i}" value="${e.seed||''}" placeholder="シード" inputmode="numeric" min="1">
     ${isT?`<input type="text" data-k="mem" data-i="${i}" value="${esc(e.mem||'')}" placeholder="メンバー（、区切り）" list="dlPlayers" autocomplete="off">`:'<span></span>'}
     <button class="btn sm red" data-del="${i}">削除</button></div>
-    ${e.flag||e.rank?`<div class="entmeta">${e.flag?esc(e.flag)+' ':''}${esc(rankNote(e)||'')}${e.host?' <span class="chip gold">開催地シード</span>':''}</div>`:''}
+    ${e.flag||e.rank||e.yrs?`<div class="entmeta">${e.flag?esc(e.flag)+' ':''}${esc(rankNote(e)||'')}${e.host?' <span class="chip gold">開催地シード</span>':''}${e.yrs?esc(e.yrs):''}</div>`:''}
     </div>`).join('')||'<div class="empty">まだいません</div>';
     list.querySelectorAll('input').forEach(inp=>inp.onchange=()=>{const e=T.ents[+inp.dataset.i];const k=inp.dataset.k;e[k]=k==='seed'?(parseInt(inp.value)||null):inp.value.trim();touch(T);});
     list.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const e=T.ents[+b.dataset.del];if(!confirm(`「${e.name||'(空欄)'}」を削除しますか？\n（組み合わせに入っている場合は、作り直しが必要です）`))return;T.ents.splice(+b.dataset.del,1);
@@ -350,7 +350,7 @@ function viewEnts(M,T){
     if(PSI>=list.length)PSI=0;
     const selHtml=()=>list.length>1?`<div class="seg" id="psSel" style="margin-bottom:8px">${list.map((p,i)=>`<button type="button" data-pi="${i}" class="${i===PSI?'on':''}">${esc(p.short||p.title)}</button>`).join('')}</div>`:'';
     const bindSel=()=>box.querySelectorAll('#psSel button').forEach(b=>b.onclick=()=>{PSI=+b.dataset.pi;show();});
-    const show=()=>{const P=list[PSI];if(P.type==='kokutai'){showK(P);return;}
+    const show=()=>{const P=list[PSI];if(P.type==='kokutai'){showK(P);return;}if(P.type==='schools'){showS(P);return;}
     const src=P.source||{};const host=P.host||{};
     const reps=(P.replacements||[]).map(r=>`${r.rank}位 ${r.from}→${r.to}`).join('、');
     box.innerHTML=`<h2>プリセットから追加</h2>${selHtml()}
@@ -418,6 +418,39 @@ function viewEnts(M,T){
         T.source=T.source||[];
         T.source.push({preset:P.id,title:P.title,date:src.date,note:src.note,n:rows.length,at:new Date().toISOString()});
         touch(T);render();toast(`${rows.length}チームを追加しました${fm}`);
+      };
+    };
+    const showS=P=>{
+      const src=P.source||{};const Y=P.years||[];
+      const nAll=P.schools.length;
+      const yl=ys=>'出場 '+ys.join('・');
+      const yopts=Y.map(y=>`<option value="${y.year}">${y.year}年の出場校（${y.n}校${y.n?'':'・中止'}）</option>`).join('');
+      box.innerHTML=`<h2>プリセットから追加</h2>${selHtml()}
+        <div><b>${esc(P.title)}</b></div>
+        <div class="srcnote">出典：${esc(src.name||'')}（${esc(src.date||'')}）<br>${esc(src.note||'')}</div>
+        <label class="f">追加する範囲</label>
+        <select id="psYear" class="gsel"><option value="">全校（${nAll}校）</option>${yopts}</select>
+        <div class="srcnote" id="psYInfo"></div>
+        <div class="muted" id="psHint" style="margin:6px 0"></div>
+        <button type="button" class="btn pri" style="width:100%" id="psAdd">プリセットを追加</button>`;
+      const pick=()=>{const v=+$('#psYear').value;return P.schools.filter(t=>!v||t.years.includes(v));};
+      const hint=()=>{const v=+$('#psYear').value;const rows=pick();const y=Y.find(x=>x.year===v);
+        $('#psYInfo').textContent=y?(y.n?`${y.edition||''}（${y.venue||''}）`:(y.note||'')):'2017〜2026年のどれかに出場した学校すべて（2020年は中止）';
+        $('#psHint').textContent=rows.length?`${rows.length}校（学校名が参加者に、都道府県が所属欄に入ります）`:'0校（この年は出場校がありません）';
+        $('#psAdd').disabled=!rows.length;};
+      $('#psYear').onchange=hint;hint();bindSel();
+      $('#psAdd').onclick=ev=>{if(ev&&ev.preventDefault)ev.preventDefault();
+        const rows=pick();if(!rows.length)return;const cat=P.gender+KINDS[P.kind];
+        if(T.kind!==P.kind||T.gender!==P.gender){if(confirm(`このプリセットは${cat}向けです。種目を${cat}に変更して追加しますか？`)){T.kind=P.kind;T.gender=P.gender;}else if(!confirm('種目はそのまま、学校名だけ追加しますか？'))return;}
+        const have=new Set(T.ents.map(e=>e.name));
+        const clash=rows.filter(r=>have.has(r.name));
+        if(clash.length&&!confirm(`すでに入っている名前が${clash.length}あります（${clash.slice(0,5).map(x=>x.name).join('、')}${clash.length>5?'…':''}）。重複して追加しますか？`))return;
+        if(T.ents.length&&!clash.length&&!confirm(`いまの参加者（${T.ents.length}）に、${rows.length}校を追加します。よろしいですか？`))return;
+        for(const t of rows){T.ents.push({id:uid('e'),name:t.name,org:t.pref,seed:null,mem:'',yrs:yl(t.years)});}
+        T.source=T.source||[];
+        const v=$('#psYear').value;
+        T.source.push({preset:P.id,title:P.title+(v?'（'+v+'年）':'（全校）'),date:src.date,note:src.note,n:rows.length,at:new Date().toISOString()});
+        touch(T);render();toast(`${rows.length}校を追加しました`);
       };
     };
     show();
