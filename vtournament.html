@@ -184,7 +184,7 @@ function defaultT(){return {id:uid('t'),name:'',gender:'男子',kind:'S',fmt:'gl
 const EM=T=>VT.entMap(T);
 function disp(e){return e?((e.flag?e.flag+' ':'')+(e.name||'')):'';}
 function nm(T,id){const e=EM(T)[id];return e?disp(e):'';}
-function rankNote(e){if(!e||!e.rank)return '';let t='ランキング'+e.rank+'位';if(e.pts!=null)t+='・'+e.pts+'pt';if(e.host)t+='（開催地シード'+(e.seed||'')+'）';else if(e.orig)t+='（元表記 '+e.orig+'）';return t;}
+function rankNote(e){if(!e||!e.rank)return '';let t='ランキング'+e.rank+'位';if(e.pts!=null)t+='・'+e.pts+'pt';if(e.host)t+='（開催地シード'+(e.seed||'')+'）';else if(e.orig)t+='（元表記 '+e.orig+'）';if(e.note)t+='・'+e.note;return t;}
 let PRESETS=null;let PSI=0;
 function loadPresets(){if(PRESETS)return Promise.resolve(PRESETS);
   return fetch('vtournament/presets.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{PRESETS=d.presets||[];return PRESETS;}).catch(()=>{PRESETS=[];return PRESETS;});}
@@ -220,6 +220,7 @@ function render(){
 const VNOTE='<div class="vnote"><b>仮想</b>この大会はあなたが作った仮想の大会です。実際の大会結果ではありません。</div>';
 
 /* ---------- home ---------- */
+function addFixed(P){if(!P||!P.file)return;fetch(P.file,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(x=>{const n=(x.ts||[]).length;if(!confirm(`「${P.title}」の${n}大会（組み合わせ済み）を大会一覧に追加します。いまある大会は消えません。よろしいですか？`))return;importJSON(x);}).catch(err=>alert('読み込めませんでした: '+err.message));}
 function viewHome(M){
   const ts=DB.ts.slice().sort((a,b)=>(b.updated||'').localeCompare(a.updated||''));
   M.innerHTML=VNOTE+`<div class="panel"><div class="row"><button class="btn pri grow" id="bNew">＋ 新しい大会を作る</button></div></div>
@@ -227,10 +228,14 @@ function viewHome(M){
    <div class="muted">${esc(catName(t))}・${esc(FMTS[t.fmt])}・${t.ents.length}${t.kind==='T'?'チーム':t.kind==='D'?'組':'人'}・更新 ${fmtDate(t.updated)}</div>
    <div style="margin:4px 0">${st}</div>
    <div class="row"><a class="btn sm pri" href="#/t/${t.id}/${t.groups||t.koSlots?(t.fmt==='ko'?'ko':'grp'):'ent'}" style="text-decoration:none">開く</a><button class="btn sm" data-dup="${t.id}">複製</button><button class="btn sm" data-exp="${t.id}">書き出し</button><button class="btn sm red" data-del="${t.id}">削除</button></div></div>`;}).join(''):'<div class="empty">まだ大会がありません。「新しい大会を作る」から始めてください。</div>'}</div></div>
+  <div class="panel" id="fixBox" style="display:none"><h2>組み合わせ済みの大会を追加</h2><div id="fixList"></div></div>
   <div class="panel"><h2>バックアップ・移行</h2><div class="muted" style="margin-bottom:8px">データはこの端末のブラウザ内に保存されます。別の端末へ移すときや、念のための保存には JSON ファイルを使ってください。</div>
   <div class="row"><button class="btn" id="bExpAll">全大会を書き出し（JSON）</button><button class="btn" id="bImp">読み込み（JSON）</button></div>
   <input type="file" id="fImp" accept=".json,application/json" style="display:none"></div>`;
   $('#bNew').onclick=()=>go('#/new');
+  loadPresets().then(list=>{const F=list.filter(p=>p.type==='fixed');const box=$('#fixBox');if(!box||!F.length)return;box.style.display='';
+    $('#fixList').innerHTML=F.map((p,i)=>`<div class="t" style="margin-bottom:8px"><div class="nm">${esc(p.title)}</div><div class="muted">${(p.events||[]).map(e=>esc(e.name)+'（'+esc(e.n)+'）').join('<br>')}</div><div class="srcnote">${esc((p.source||{}).note||'')}</div><button class="btn sm pri" data-fx="${i}">この大会を追加</button></div>`).join('');
+    box.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>addFixed(F[+b.dataset.fx]));});
   M.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const t=getT(b.dataset.del);if(confirm(`「${t.name||'無題'}」を削除しますか？（元に戻せません）`)){DB.ts=DB.ts.filter(x=>x!==t);save();render();toast('削除しました');}});
   M.querySelectorAll('[data-dup]').forEach(b=>b.onclick=()=>{const t=getT(b.dataset.dup);const c=JSON.parse(JSON.stringify(t));c.id=uid('t');c.name=(t.name||'無題')+'（コピー）';c.created=c.updated=new Date().toISOString();DB.ts.push(c);save();render();toast('複製しました');});
   M.querySelectorAll('[data-exp]').forEach(b=>b.onclick=()=>{const t=getT(b.dataset.exp);downloadJSON({app:'vtournament',v:1,ts:[t]},`仮想大会_${t.name||'無題'}.json`);});
@@ -350,7 +355,7 @@ function viewEnts(M,T){
     if(PSI>=list.length)PSI=0;
     const selHtml=()=>list.length>1?`<div class="seg" id="psSel" style="margin-bottom:8px">${list.map((p,i)=>`<button type="button" data-pi="${i}" class="${i===PSI?'on':''}">${esc(p.short||p.title)}</button>`).join('')}</div>`:'';
     const bindSel=()=>box.querySelectorAll('#psSel button').forEach(b=>b.onclick=()=>{PSI=+b.dataset.pi;show();});
-    const show=()=>{const P=list[PSI];if(P.type==='kokutai'){showK(P);return;}if(P.type==='schools'){showS(P);return;}
+    const show=()=>{const P=list[PSI];if(P.type==='fixed'){showF(P);return;}if(P.type==='kokutai'){showK(P);return;}if(P.type==='schools'){showS(P);return;}
     const src=P.source||{};const host=P.host||{};
     const reps=(P.replacements||[]).map(r=>`${r.rank}位 ${r.from}→${r.to}`).join('、');
     box.innerHTML=`<h2>プリセットから追加</h2>${selHtml()}
@@ -387,6 +392,12 @@ function viewEnts(M,T){
       touch(T);render();toast(`${rows.length}チームを追加しました`);
     };
     };
+    const showF=P=>{const src=P.source||{};
+      box.innerHTML=`<h2>プリセットから追加</h2>${selHtml()}<div><b>${esc(P.title)}</b></div>
+        <div class="srcnote">出典：${esc(src.name||'')}（${esc(src.date||'')}）<br>${esc(src.note||'')}</div>
+        <div class="muted" style="margin:6px 0">${(P.events||[]).map(e=>esc(e.name)+'（'+esc(e.n)+'）').join('<br>')}<br>この大会の参加者には入れず、組み合わせ済みの別の大会として一覧に追加します。</div>
+        <button type="button" class="btn pri" style="width:100%" id="psAdd">組み合わせ済みの大会を追加</button>`;
+      bindSel();$('#psAdd').onclick=ev=>{if(ev&&ev.preventDefault)ev.preventDefault();addFixed(P);};};
     const showK=P=>{
       const src=P.source||{};const F=P.format||null;
       const regs=[...new Set(P.teams.map(t=>t.region))];
