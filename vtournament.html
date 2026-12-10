@@ -220,7 +220,7 @@ function render(){
 const VNOTE='<div class="vnote"><b>仮想</b>この大会はあなたが作った仮想の大会です。実際の大会結果ではありません。</div>';
 
 /* ---------- home ---------- */
-function addFixed(P){if(!P||!P.file)return;fetch(P.file,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(x=>{const n=(x.ts||[]).length;if(!confirm(`「${P.title}」の${n}大会（組み合わせ済み）を大会一覧に追加します。いまある大会は消えません。よろしいですか？`))return;importJSON(x);}).catch(err=>alert('読み込めませんでした: '+err.message));}
+function addFixed(P){if(!P||!P.file)return;fetch(P.file,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(x=>{const n=(x.ts||[]).length;if(!confirm(`「${P.title}」の${n}大会（${P.drawn===false?'組み合わせ未作成・メンバー表つき':'組み合わせ済み'}）を大会一覧に追加します。いまある大会は消えません。よろしいですか？`))return;importJSON(x);}).catch(err=>alert('読み込めませんでした: '+err.message));}
 function viewHome(M){
   const ts=DB.ts.slice().sort((a,b)=>(b.updated||'').localeCompare(a.updated||''));
   M.innerHTML=VNOTE+`<div class="panel"><div class="row"><button class="btn pri grow" id="bNew">＋ 新しい大会を作る</button></div></div>
@@ -228,7 +228,7 @@ function viewHome(M){
    <div class="muted">${esc(catName(t))}・${esc(FMTS[t.fmt])}・${t.ents.length}${t.kind==='T'?'チーム':t.kind==='D'?'組':'人'}・更新 ${fmtDate(t.updated)}</div>
    <div style="margin:4px 0">${st}</div>
    <div class="row"><a class="btn sm pri" href="#/t/${t.id}/${t.groups||t.koSlots?(t.fmt==='ko'?'ko':'grp'):'ent'}" style="text-decoration:none">開く</a><button class="btn sm" data-dup="${t.id}">複製</button><button class="btn sm" data-exp="${t.id}">書き出し</button><button class="btn sm red" data-del="${t.id}">削除</button></div></div>`;}).join(''):'<div class="empty">まだ大会がありません。「新しい大会を作る」から始めてください。</div>'}</div></div>
-  <div class="panel" id="fixBox" style="display:none"><h2>組み合わせ済みの大会を追加</h2><div id="fixList"></div></div>
+  <div class="panel" id="fixBox" style="display:none"><h2>用意済みの大会を追加（組み合わせ済み・メンバー表つき）</h2><div id="fixList"></div></div>
   <div class="panel"><h2>バックアップ・移行</h2><div class="muted" style="margin-bottom:8px">データはこの端末のブラウザ内に保存されます。別の端末へ移すときや、念のための保存には JSON ファイルを使ってください。</div>
   <div class="row"><button class="btn" id="bExpAll">全大会を書き出し（JSON）</button><button class="btn" id="bImp">読み込み（JSON）</button></div>
   <input type="file" id="fImp" accept=".json,application/json" style="display:none"></div>`;
@@ -395,8 +395,8 @@ function viewEnts(M,T){
     const showF=P=>{const src=P.source||{};
       box.innerHTML=`<h2>プリセットから追加</h2>${selHtml()}<div><b>${esc(P.title)}</b></div>
         <div class="srcnote">出典：${esc(src.name||'')}（${esc(src.date||'')}）<br>${esc(src.note||'')}</div>
-        <div class="muted" style="margin:6px 0">${(P.events||[]).map(e=>esc(e.name)+'（'+esc(e.n)+'）').join('<br>')}<br>この大会の参加者には入れず、組み合わせ済みの別の大会として一覧に追加します。</div>
-        <button type="button" class="btn pri" style="width:100%" id="psAdd">組み合わせ済みの大会を追加</button>`;
+        <div class="muted" style="margin:6px 0">${(P.events||[]).map(e=>esc(e.name)+'（'+esc(e.n)+'）').join('<br>')}<br>この大会の参加者には入れず、${P.drawn===false?'組み合わせ未作成（メンバー表つき）':'組み合わせ済み'}の別の大会として一覧に追加します。</div>
+        <button type="button" class="btn pri" style="width:100%" id="psAdd">${P.drawn===false?'メンバー表つきの大会を追加':'組み合わせ済みの大会を追加'}</button>`;
       bindSel();$('#psAdd').onclick=ev=>{if(ev&&ev.preventDefault)ev.preventDefault();addFixed(P);};};
     const showK=P=>{
       const src=P.source||{};const F=P.format||null;
