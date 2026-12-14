@@ -202,7 +202,38 @@ function parseHash(){const h=location.hash.replace(/^#\/?/,'').split('/');if(h[0
 function go(h){if(location.hash===h)render();else location.hash=h;}
 window.addEventListener('hashchange',()=>{parseHash();render();window.scrollTo(0,0);});
 
+/* ---------- qualifying → main draw link (added 2026-12-14 for 【仮想】グランドスマッシュ🇯🇵) ----------
+   本戦の枠エントリーに linkQ（予選の大会id）と linkSec（予選の山 0〜）がある場合、予選の各山（64人なら8人ずつ）の
+   3回戦勝者を、その枠の名前・国・ランキングに反映する。枠のidは変えないので、入力済みスコアはそのまま残る。 */
+function qualSectionWinner(Q,sec,sections){
+  if(!Q||Q.fmt!=='ko'||!Q.koSlots||!Q.koSlots.length)return null;
+  const k=VT.koRounds(Q);const S=k.S;if(!S||S%sections)return null;
+  const per=S/sections;const ri=Math.log2(per)-1;if(ri<0||!Number.isInteger(ri))return null;
+  const m=k.rounds[ri]&&k.rounds[ri].ms[sec];if(!m||!m.w)return null;
+  const id=m.w==='a'?m.A.id:m.B.id;return id?(VT.entMap(Q)[id]||null):null;
+}
+function syncQualLinks(){
+  let changed=false;
+  for(const T of DB.ts){const linked=(T.ents||[]).filter(e=>e&&e.linkQ);if(!linked.length)continue;
+    const secs={};linked.forEach(e=>{secs[e.linkQ]=(secs[e.linkQ]||0)+1;});
+    for(const e of linked){const Q=getT(e.linkQ);const w=qualSectionWinner(Q,+e.linkSec||0,secs[e.linkQ]);
+      const base=e.baseName||e.name;
+      const want=w?{name:w.name,org:w.org||'',flag:w.flag||'',rank:w.rank||null,pts:w.pts==null?null:w.pts,qid:w.id}:{name:base,org:'',flag:'',rank:null,pts:null,qid:null};
+      for(const k of ['name','org','flag','rank','pts'])if(e[k]!==want[k]){e[k]=want[k];changed=true;}
+      if((e.qualWinnerId||null)!==want.qid){e.qualWinnerId=want.qid;changed=true;}
+    }}
+  if(changed)save();
+}
+function qualLinkNote(T){
+  if(T.qualStage){const M=getT(T.qualStage.to);return '<div class="panel" style="background:#f3f8ff"><b>予選</b>　'+esc(T.stageNote||'')+(M?' <a href="#/t/'+M.id+'/ko">本戦を開く</a>':' <span class="muted">（本戦の大会がありません）</span>')+
+    '<div class="srcnote">'+Array.from({length:T.qualStage.sections},(_,s)=>{const w=qualSectionWinner(T,s,T.qualStage.sections);return '予選'+(s+1)+'：'+(w?esc(disp(w)):'未定')+'　（第'+(s+1)+'山）';}).join('<br>')+'</div></div>';}
+  const linked=(T.ents||[]).filter(e=>e&&e.linkQ);
+  if(linked.length){const qid=linked[0].linkQ;const Q=getT(qid);const done=linked.filter(e=>e.qualWinnerId).length;
+    return '<div class="panel" style="background:#f3f8ff"><b>本戦</b>　'+esc(T.stageNote||'')+(Q?' <a href="#/t/'+Q.id+'/ko">予選を開く</a>':' <span class="muted">（予選の大会がないため「予選1」〜の枠のままです）</span>')+'<br><span class="muted">予選通過者 '+done+'/'+linked.length+' 決定</span></div>';}
+  return '';
+}
 function render(){
+  syncQualLinks();
   const T=R.view==='t'?getT(R.id):null;
   $('#hTitle').textContent=T?(T.name||'(無題の大会)'):'大会メーカー';
   $('#hSub').textContent=T?`${catName(T)}・${FMTS[T.fmt]}・${T.kind==='T'?'団体':T.bestOf+'ゲームマッチ'}・${T.ents.length}${T.kind==='T'?'チーム':T.kind==='D'?'組':'人'}`:'自分で大会を作って、組み合わせとスコアを入力できます';
@@ -255,10 +286,11 @@ function downloadJSON(obj,fn){const b=new Blob([JSON.stringify(obj,null,1)],{typ
 function importJSON(x){
   const list=Array.isArray(x)?x:(x&&Array.isArray(x.ts)?x.ts:(x&&x.ents?[x]:null));
   if(!list)throw new Error('大会データが見つかりません');
-  let add=0,rep=0;
+  let add=0,rep=0;const remap={};const imported=[];
   for(const t of list){if(!t||!Array.isArray(t.ents))continue;const ex=getT(t.id);
-    if(ex){if(confirm(`「${t.name||'無題'}」は既にあります。上書きしますか？（キャンセルで別の大会として追加）`)){Object.assign(ex,t);rep++;}else{t.id=uid('t');DB.ts.push(t);add++;}}
-    else{if(!t.id)t.id=uid('t');DB.ts.push(t);add++;}}
+    if(ex){if(confirm(`「${t.name||'無題'}」は既にあります。上書きしますか？（キャンセルで別の大会として追加）`)){Object.assign(ex,t);rep++;imported.push(ex);}else{const old=t.id;t.id=uid('t');remap[old]=t.id;DB.ts.push(t);add++;imported.push(t);}}
+    else{if(!t.id)t.id=uid('t');DB.ts.push(t);add++;imported.push(t);}}
+  for(const t of imported){for(const e of t.ents||[])if(e&&e.linkQ&&remap[e.linkQ])e.linkQ=remap[e.linkQ];if(t.qualStage&&remap[t.qualStage.to])t.qualStage.to=remap[t.qualStage.to];}
   save();render();alert(`読み込みました（追加 ${add}・上書き ${rep}）`);
 }
 
@@ -857,7 +889,7 @@ function openScore(T,key,a,b,opts){
 
 /* ---------- knockout ---------- */
 function viewKO(M,T){
-  let html=VNOTE;
+  let html=VNOTE+qualLinkNote(T);
   if(T.fmt==='ko'&&!T.koSlots){
     html+=`<div class="panel"><h2>トーナメントの組み合わせ</h2><div class="muted">シードは第1・第2シードを両端に、第3・4シード、第5〜8シードは該当位置へ抽選で配置します。人数が2のべき乗に満たない分は、上位シードから不戦勝（シード）になります。</div>
     <div class="row" style="margin-top:10px"><button class="btn pri grow" id="kDraw">ランダム抽選</button><button class="btn grow" id="kMan">手動で配置</button></div></div>`;
