@@ -1,0 +1,297 @@
+{
+ "app": "vtournament",
+ "v": 1,
+ "exported": "2026-12-14T14:00:00.000Z",
+ "ts": [
+  {
+   "id": "tVZNAJTEAM_MT",
+   "name": "【仮想】全日本団体戦 男子（16チーム・4グループ）",
+   "gender": "男子",
+   "kind": "T",
+   "fmt": "gl",
+   "bestOf": 5,
+   "ngroups": 4,
+   "adv": 2,
+   "third": false,
+   "avoidOrg": true,
+   "team": {
+    "rubbers": [
+     {
+      "t": "S",
+      "l": "1番 A-X"
+     },
+     {
+      "t": "S",
+      "l": "2番 B-Y"
+     },
+     {
+      "t": "S",
+      "l": "3番 C-Z"
+     },
+     {
+      "t": "S",
+      "l": "4番 A-Y"
+     },
+     {
+      "t": "S",
+      "l": "5番 B-X"
+     }
+    ],
+    "need": 3,
+    "bestOf": 5
+   },
+   "ents": [
+    {
+     "id": "eZAJT01",
+     "name": "協和キリン",
+     "org": "実業団",
+     "seed": 1,
+     "mem": "濵田一輝、宇田幸矢、宮川昌大、渡辺裕介、松平賢二",
+     "flag": "",
+     "rank": null,
+     "pts": null,
+     "host": false,
+     "orig": "",
+     "note": "実業団／濵田一輝、宇田幸矢、宮川昌大、渡辺裕介、松平賢二"
+    },
+    {
+     "id": "eZAJT02",
+     "name": "ファースト",
+     "org": "実業団",
+     "seed": 2,
+     "mem": "田中佑汰、小林広夢、神巧也、松平健太、高木和卓",
+     "flag": "",
+     "rank": null,
+     "pts": null,
+     "host": false,
+     "orig": "",
+     "note": "実業団／田中佑汰、小林広夢、神巧也、松平健太、高木和卓"
+    },
+    {
+     "id": "eZAJT03",
+     "name": "ケアリッツ・テクノロジーズ",
+     "org": "実業団",
+     "seed": 3,
+     "mem": "谷垣佑真、及川瑞基、龍崎東寅、沼村斉弥",
+     "flag": "",
+     "rank": null,
+     "pts": null,
+     "host": false,
+     "orig": "",
+     "note": "実業団／谷垣佑真、及川瑞基、龍崎東寅、沼村斉弥"
+    },
+    {
+     "id": "eZAJT04",
+     "name": "日鉄物流ブレイザーズ",
+     "org": "実業団",
+     "seed": 4,
+     "mem": "髙見真己、野田颯太、岡野俊介、一ノ瀬拓巳、山本歩",
+     "flag": "",
+     "rank": null,
+     "pts": null,
+     "host": false,
+     "orig": "",
+     "note": "実業団／髙見真己、野田颯太、岡野俊介、一ノ瀬拓巳、山本歩"
+    },
+    {
+     "id": "eZAJT05",
+     "name": "明治大学",
+     "org": "大学",
+     "seed": 5,
+     "mem": "飯村悠太、木方圭介、芝拓人、水谷悠真、齋藤俊太朗",
+     "flag": "",
+     "rank": null,
+     "pts": null,
+     "host": false,
+     "orig": "",
+     "note": "大学／飯村悠太、木方圭介、芝拓人、水谷悠真、齋藤俊太朗"
+    },
+    {
+     "id": "eZAJT06",
+     "name": "愛知工業大学",
+     "org": "大学",
+     "seed": 6,
+     "mem": "萩原啓至、坂井雄飛、面田知己、三木隼、鈴木颯",
+     "flag": "",
+     "rank": null,
+     "pts": null,
+     "host": false,
+     "orig": "",
+     "note": "大学／萩原啓至、坂井雄飛、面田知己、三木隼、鈴木颯"
+    },
+    {
+     "id": "eZAJT07",
+     "name": "愛工大名電高校",
+     "org": "高校",
+     "seed": 7,
+     "mem": "原井敢田、月原弘暉、持田陽向、立川凜、髙森健太",
+     "flag": "",
+     "rank": null,
+     "pts": null,
+     "host": false,
+     "orig": "",
+     "note": "高校／原井敢田、月原弘暉、持田陽向、立川凜、髙森健太"
+    },
+    {
+     "id": "eZAJT08",
+     "name": "野田学園高校",
+     "org": "高校",
+     "seed": 8,
+     "mem": "岩井田駿斗、中城瑛貴、中野琥珀、島田翼、永峰佳麒",
+     "flag": "",
+     "rank": null,
+     "pts": null,
+     "host": false,
+     "orig": "",
+     "note": "高校／岩井田駿斗、中城瑛貴、中野琥珀、島田翼、永峰佳麒"
+    },
+    {
+     "id": "eZAJT09",
+     "name": "木下アカデミー",
+     "org": "クラブチーム",
+     "seed": 9,
+     "mem": "川上流星、伊藤佑太、大野颯真、柴田洸、小林右京",
+     "flag": "",
+     "rank": null,
+     "pts": null,
+     "host": false,
+     "orig": "",
+     "note": "クラブチーム／川上流星、伊藤佑太、大野颯真、柴田洸、小林右京"
+    },
+    {
+     "id": "eZAJT10",
+     "name": "関西卓球アカデミー",
+     "org": "クラブチーム",
+     "seed": 10,
+     "mem": "木造勇人、曽根翔、坂根翔大、吉田俊暢",
+     "flag": "",
+     "rank": null,
+     "pts": null,
+     "host": false,
+     "orig": "",
+     "note": "クラブチーム／木造勇人、曽根翔、坂根翔大、吉田俊暢"
+    },
+    {
+     "id": "eZAJT11",
+     "name": "日本大学",
+     "org": "大学",
+     "seed": 11,
+     "mem": "吉山僚一、吉山和希、加藤公輝、加山雅基",
+     "flag": "",
+     "rank": null,
+     "pts": null,
+     "host": false,
+     "orig": "",
+     "note": "大学／吉山僚一、吉山和希、加藤公輝、加山雅基"
+    },
+    {
+     "id": "eZAJT12",
+     "name": "遊学館高校",
+     "org": "高校",
+     "seed": 12,
+     "mem": "平塚健友、馬渕煌世、太田理貴、小野拓真",
+     "flag": "",
+     "rank": null,
+     "pts": null,
+     "host": false,
+     "orig": "",
+     "note": "高校／平塚健友、馬渕煌世、太田理貴、小野拓真"
+    },
+    {
+     "id": "eZAJT13",
+     "name": "育英高校",
+     "org": "高校",
+     "seed": 13,
+     "mem": "西面睦輝、松島翔空、日髙琥二朗、南部一騎、松友悠斗",
+     "flag": "",
+     "rank": null,
+     "pts": null,
+     "host": false,
+     "orig": "",
+     "note": "高校／西面睦輝、松島翔空、日髙琥二朗、南部一騎、松友悠斗"
+    },
+    {
+     "id": "eZAJT14",
+     "name": "城南中学校",
+     "org": "中学",
+     "seed": 14,
+     "mem": "角田隼人、和泉晴大、篠原新、長岡潤、平塚亘",
+     "flag": "",
+     "rank": null,
+     "pts": null,
+     "host": false,
+     "orig": "",
+     "note": "中学／角田隼人、和泉晴大、篠原新、長岡潤、平塚亘"
+    },
+    {
+     "id": "eZAJT15",
+     "name": "愛工大名電中学校",
+     "org": "中学",
+     "seed": 15,
+     "mem": "原澤駿太、丹波颯音、山崎真寛、中野純大、重田柊介",
+     "flag": "",
+     "rank": null,
+     "pts": null,
+     "host": false,
+     "orig": "",
+     "note": "中学／原澤駿太、丹波颯音、山崎真寛、中野純大、重田柊介"
+    },
+    {
+     "id": "eZAJT16",
+     "name": "野田学園中学校",
+     "org": "中学",
+     "seed": 16,
+     "mem": "大野斗真、榎本潤平、木方瑛介、川口洋翔、齊藤仁悠",
+     "flag": "",
+     "rank": null,
+     "pts": null,
+     "host": false,
+     "orig": "",
+     "note": "中学／大野斗真、榎本潤平、木方瑛介、川口洋翔、齊藤仁悠"
+    }
+   ],
+   "groups": [
+    [
+     "eZAJT01",
+     "eZAJT05",
+     "eZAJT08",
+     "eZAJT14"
+    ],
+    [
+     "eZAJT02",
+     "eZAJT06",
+     "eZAJT12",
+     "eZAJT09"
+    ],
+    [
+     "eZAJT04",
+     "eZAJT11",
+     "eZAJT13",
+     "eZAJT15"
+    ],
+    [
+     "eZAJT03",
+     "eZAJT07",
+     "eZAJT10",
+     "eZAJT16"
+    ]
+   ],
+   "drawSeed": null,
+   "gm": {},
+   "koSlots": null,
+   "koManual": null,
+   "kr": {},
+   "created": "2026-12-14T14:00:00.000Z",
+   "updated": "2026-12-14T14:00:00.000Z",
+   "source": [
+    {
+     "preset": "vzennihon_team_men",
+     "title": "2026年全日本卓球選手権大会（団体の部）参加選手一覧、日本リーグ2026、インターハイ2026、全中2026、木下卓球アカデミー公式",
+     "url": "https://jtta.or.jp/tour/35617",
+     "date": "2026-12-14",
+     "note": "試合形式は実際の全日本団体（団体の部）と同じ世界選手権の団体戦方式：シングルス5本（A-X、B-Y、C-Z、A-Y、B-X）、3点先取、全試合5ゲームマッチ。16チームを4グループに分け、各組2位までが決勝トーナメント（準々決勝〜決勝）。決勝トーナメントはグループ1位対他グループ2位で、同じ組のチームは反対の山。"
+    }
+   ]
+  }
+ ]
+}
