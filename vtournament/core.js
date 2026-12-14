@@ -47,9 +47,18 @@ function evalTie(res,team){
   if(out.ga>=n){out.done=true;out.w='a';}else if(out.gb>=n){out.done=true;out.w='b';}
   return out;
 }
-function evalMatch(T,res){
+/* per-round game count: T.boFrom = {round:N, bestOf:M} -> from the N-th round (1回戦=1) onward use M, earlier rounds use T.bestOf.
+   key 'r<ri>m<i>' identifies the KO round; 'third' (3位決定戦) counts as the final round. */
+function bestOfFor(T,key){
+  const base=+T.bestOf||5;const f=T.boFrom;
+  if(!f||!key||T.kind==='T')return base;
+  let ri=null;const m=/^r(\d+)m\d+$/.exec(key);
+  if(m)ri=+m[1];else if(key==='third')ri=99;else return base;
+  return (ri+1)>=(+f.round||1)?(+f.bestOf||base):base;
+}
+function evalMatch(T,res,key){
   if(T.kind==='T'){const e=evalTie(res,T.team);return Object.assign({},e,{mga:e.ga,mgb:e.gb,ga:e.gma,gb:e.gmb});}
-  const e=evalRes(res,T.bestOf);return Object.assign({},e,{mga:null,mgb:null});
+  const e=evalRes(res,bestOfFor(T,key));return Object.assign({},e,{mga:null,mgb:null});
 }
 
 /* ---- groups ---- */
@@ -195,7 +204,7 @@ function koRounds(T){
       if(A.bye&&B.bye){next.push({bye:true});}
       else if(A.bye&&!B.bye){m.auto=true;next.push(B);}
       else if(B.bye&&!A.bye){m.auto=true;next.push(A);}
-      else if(A.id&&B.id){const st=kr[key];if(st&&st.a===A.id&&st.b===B.id){m.res=st.res;m.e=evalMatch(T,st.res);if(m.e.done){m.w=m.e.w;}}
+      else if(A.id&&B.id){const st=kr[key];if(st&&st.a===A.id&&st.b===B.id){m.res=st.res;m.e=evalMatch(T,st.res,key);if(m.e.done){m.w=m.e.w;}}
         next.push(m.w?(m.w==='a'?{id:A.id}:{id:B.id}):{id:null,tbd:true,label:`${roundName(S,ri)}勝者`});}
       else next.push({id:null,tbd:true,label:`${roundName(S,ri)}勝者`});
       ms.push(m);
@@ -205,7 +214,7 @@ function koRounds(T){
   let third=null;
   if(T.third&&R>=2){const sf=rounds[R-2].ms;const L=sf.map(m=>m.w?(m.w==='a'?m.B:m.A):{id:null,tbd:true,label:'準決勝敗者'});
     const A=L[0],B=L[1];third={key:'third',A,B,res:null,e:null,w:null};
-    if(A&&B&&A.id&&B.id){const st=kr.third;if(st&&st.a===A.id&&st.b===B.id){third.res=st.res;third.e=evalMatch(T,st.res);if(third.e.done)third.w=third.e.w;}}}
+    if(A&&B&&A.id&&B.id){const st=kr.third;if(st&&st.a===A.id&&st.b===B.id){third.res=st.res;third.e=evalMatch(T,st.res,'third');if(third.e.done)third.w=third.e.w;}}}
   const fin=rounds[R-1].ms[0];
   const champ=fin&&fin.w?(fin.w==='a'?fin.A.id:fin.B.id):(cur[0]&&cur[0].id&&!fin.A.tbd&&!fin.B.tbd&&(fin.A.bye||fin.B.bye)?cur[0].id:null);
   return {rounds,S,third,champ,manual};
@@ -243,6 +252,6 @@ function pickPreset(teams,n,opts){
 }
 
 function autoWinPts(l){l=+l;if(!isFinite(l)||l<0)return null;return l<=9?11:l+2;}
-const api={rng,shuffle,need,gname,evalRes,evalTie,evalMatch,groupSizes,drawGroups,orgClashes,rrSchedule,entMap,groupMatches,statsOf,standings,pow2,seedOrder,meetRound,koSlotsFromGroups,drawKO,koSlots,koRounds,roundName,scoreText,gamesText,hostSeeds,pickPreset,autoWinPts};
+const api={rng,shuffle,need,bestOfFor,gname,evalRes,evalTie,evalMatch,groupSizes,drawGroups,orgClashes,rrSchedule,entMap,groupMatches,statsOf,standings,pow2,seedOrder,meetRound,koSlotsFromGroups,drawKO,koSlots,koRounds,roundName,scoreText,gamesText,hostSeeds,pickPreset,autoWinPts};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.VT=api;
 })(this);

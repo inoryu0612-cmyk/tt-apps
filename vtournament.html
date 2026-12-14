@@ -162,7 +162,7 @@ table{border-collapse:collapse;width:100%}
 <main id="main"></main>
 <div class="toast" id="toast"></div>
 <datalist id="dlPlayers"></datalist>
-<script src="vtournament/core.js?v=20261205d"></script>
+<script src="vtournament/core.js?v=20261214a"></script>
 <script>
 'use strict';
 const LS='vtournament.v1';
@@ -236,7 +236,7 @@ function render(){
   syncQualLinks();
   const T=R.view==='t'?getT(R.id):null;
   $('#hTitle').textContent=T?(T.name||'(無題の大会)'):'大会メーカー';
-  $('#hSub').textContent=T?`${catName(T)}・${FMTS[T.fmt]}・${T.kind==='T'?'団体':T.bestOf+'ゲームマッチ'}・${T.ents.length}${T.kind==='T'?'チーム':T.kind==='D'?'組':'人'}`:'自分で大会を作って、組み合わせとスコアを入力できます';
+  $('#hSub').textContent=T?`${catName(T)}・${FMTS[T.fmt]}・${T.kind==='T'?'団体':T.boFrom?(T.bestOf+'ゲーム（'+T.boFrom.round+'回戦から'+T.boFrom.bestOf+'ゲーム）マッチ'):T.bestOf+'ゲームマッチ'}・${T.ents.length}${T.kind==='T'?'チーム':T.kind==='D'?'組':'人'}`:'自分で大会を作って、組み合わせとスコアを入力できます';
   $('#hBtns').innerHTML=R.view==='home'?'<a href="index.html">トップ</a>':'<a href="#/">一覧</a>';
   const tabs=$('#tabs');tabs.innerHTML='';
   if(T){const list=[['set','設定'],['ent','参加者']];if(T.fmt!=='ko')list.push(['grp',T.fmt==='rr'?'総当たり':'グループ']);if(T.fmt!=='rr')list.push(['ko','トーナメント']);list.push(['res','結果一覧']);
@@ -760,10 +760,10 @@ function openScore(T,key,a,b,opts){
   const ov=document.createElement('div');ov.className='ov';ov.setAttribute('role','dialog');
   const isT=T.kind==='T';
   let startRb=0;
-  if(isT){const ev0=VT.evalMatch(T,cur);const rbs=ev0.rbs||[];startRb=rbs.findIndex(r=>!r.e.done&&!r.skip);if(startRb<0)startRb=0;}
+  if(isT){const ev0=VT.evalMatch(T,cur,key);const rbs=ev0.rbs||[];startRb=rbs.findIndex(r=>!r.e.done&&!r.skip);if(startRb<0)startRb=0;}
   let body='';
   if(!isT){
-    body=`<div class="muted" style="margin-bottom:4px">勝った側をタップしてから、下の数字を押します。</div>${gameGrid('x',T.bestOf,A,B,cur)}`;
+    body=`<div class="muted" style="margin-bottom:4px">勝った側をタップしてから、下の数字を押します。</div>${gameGrid('x',VT.bestOfFor(T,key),A,B,cur)}`;
   }else{
     const memA=(em[a].mem||'').split(/[、,，]/).map(s=>s.trim()).filter(Boolean),memB=(em[b].mem||'').split(/[、,，]/).map(s=>s.trim()).filter(Boolean);
     body=`<datalist id="dlA">${memA.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><datalist id="dlB">${memB.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
@@ -792,7 +792,7 @@ function openScore(T,key,a,b,opts){
   const close=(rerender)=>{ov.remove();document.body.style.overflow='';if(rerender!==false){render();restoreScroll(sc);}};
   const refreshNext=()=>{
     const nx=nextOpenMatch(T,key);const btn=$('#sNext');if(!btn)return;
-    const e=VT.evalMatch(T,read());
+    const e=VT.evalMatch(T,read(),key);
     if(e.done&&nx){btn.style.display='';btn.textContent=`次の未入力試合へ（${nx.lab}） →`;btn.dataset.has='1';}
     else {btn.style.display='none';btn.dataset.has='';}
   };
@@ -802,7 +802,7 @@ function openScore(T,key,a,b,opts){
   };
   const maybeAdvanceRb=()=>{
     if(!isT)return;
-    const ev=VT.evalMatch(T,read());
+    const ev=VT.evalMatch(T,read(),key);
     if(ev.done)return;
     const curI=[...ov.querySelectorAll('.rbk')].findIndex(r=>r.classList.contains('cur'));
     const curR=ev.rbs&&ev.rbs[curI];
@@ -810,7 +810,7 @@ function openScore(T,key,a,b,opts){
     const next=(ev.rbs||[]).findIndex((r,idx)=>idx>curI&&!r.e.done&&!r.skip);
     if(next>=0)showRb(next);
   };
-  const upd=()=>{if(!ov.isConnected||!$('#sSum'))return;const res=read();const e=VT.evalMatch(T,res);let sum='';
+  const upd=()=>{if(!ov.isConnected||!$('#sSum'))return;const res=read();const e=VT.evalMatch(T,res,key);let sum='';
     if(e.done){const wn=e.w==='a'?A:B,ln=e.w==='a'?B:A;sum=`${wn} ${VT.scoreText(T,e)} ${ln}`;}
     else if(res)sum=isT?`途中 ${e.mga}-${e.mgb}`:`途中 ${e.ga}-${e.gb}`;
     $('#sSum').textContent=sum;
@@ -823,7 +823,7 @@ function openScore(T,key,a,b,opts){
     refreshNext();
   };
   const afterPts=()=>{
-    const res=read();const e=VT.evalMatch(T,res);
+    const res=read();const e=VT.evalMatch(T,res,key);
     if(isT&&!e.done)maybeAdvanceRb();
     if(e.done){silentSave();toast('保存しました');}
     else silentSave();
@@ -873,7 +873,7 @@ function openScore(T,key,a,b,opts){
   ov.onclick=ev=>{if(ev.target===ov){silentSave();close();}};
   $('#sX').onclick=$('#sCan').onclick=()=>{silentSave();close();};
   $('#sClr').onclick=()=>{if(!confirm('この試合の結果を消しますか？'))return;setRes(T,key,a,b,null);close();toast('消しました');};
-  $('#sOk').onclick=()=>{const res=read();const e=VT.evalMatch(T,res);
+  $('#sOk').onclick=()=>{const res=read();const e=VT.evalMatch(T,res,key);
     if(res&&!e.done&&!confirm('まだ勝敗が決まっていません（途中経過として保存します）。よろしいですか？'))return;
     setRes(T,key,a,b,res);toast('保存しました');close();};
   $('#sNext').onclick=()=>{silentSave();
