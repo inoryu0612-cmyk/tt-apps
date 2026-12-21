@@ -90,12 +90,14 @@ h2{font-size:16px;margin:2px 2px 10px}h3{font-size:14.5px;margin:4px 2px 8px;col
 .pcard .nm{flex:1;min-width:0;font-weight:600}.pcard .st{font-size:12.5px;color:var(--sub);text-align:right}
 .ph{display:flex;align-items:center;gap:10px}.ph .fl{font-size:34px;line-height:1}.ph .nm{font-size:20px;font-weight:800}.ph .ct{font-size:12.5px;color:var(--sub)}
 @media(min-width:700px){.filters{grid-template-columns:repeat(4,1fr)}.big{grid-template-columns:repeat(8,1fr)}}
+.gsw{display:flex;gap:6px;margin:6px 0 2px}.gsw button{flex:1;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:5px 0;font-size:14px;font-weight:700}.gsw button.on{background:#fff;color:#1f2a44}
 </style>
 </head>
 <body>
 <header>
- <h1><span class="vbadge">仮想</span><span class=ttl>WTT団体戦（男子3人制）</span><a href="wtt.html">← 戦績アプリ</a></h1>
+ <h1><span class="vbadge">仮想</span><span class=ttl id=ttl>WTT団体戦（男子3人制）</span><a href="wtt.html">← 戦績アプリ</a></h1>
  <div class="hsub" id="hsub">読み込み中…</div>
+ <div class="gsw" id="gsw"><button data-g="m">男子</button><button data-g="w">女子</button><button data-g="x">混合</button></div>
  <div class="tabs">
   <button class="tab on" data-t="ev">大会</button>
   <button class="tab" data-t="jp">日本</button>
@@ -116,6 +118,9 @@ const KIND={feeder:'フィーダー',contender:'コンテンダー',star:'スタ
 const TIER=[['','すべて'],['feeder','フィーダー'],['contender','コンテンダー'],['star','スターコンテンダー'],['smash','グランドスマッシュ'],['champions','チャンピオンズ'],['finals','ファイナルズ'],['worldcup','ワールドカップ'],['worlds','世界卓球'],['mixedteam','混合団体W杯']];
 const TIERN=Object.fromEntries(TIER);
 const tierOf=k=>k==='cupfinals'?'finals':k==='worldsteam'?'worlds':k;
+const G=(()=>{const g=new URLSearchParams(location.search).get('g');return g==='w'?'w':g==='x'?'x':'m'})();
+const BASE=G==='w'?'vteam/w':'vteam';
+const GL=G==='w'?'女子':'男子';
 let D=null,PIDX=new Map(),ST={tab:'ev',y:'',tier:'',q:'',jy:'',jt:'',wy:'',wt:'',wn:'JPN',wmin:10,wsort:'pct',cy:'',ctier:'',pq:'',pn:'',copen:null};
 const evCache={},plCache={};
 function md(d){return d?(+d.slice(5,7))+'/'+(+d.slice(8)):''}
@@ -126,8 +131,16 @@ function pkey(name,nat){return name+'|'+nat}
 function pn(name,nat){if(name==null)return '';return PIDX.has(pkey(name,nat))?`<span class=pn data-pn="${esc(pkey(name,nat))}">${esc(name)}</span>`:esc(name)}
 function finCls(f){return f==='優勝'?'gold':f==='準優勝'?'silver':/ベスト4|3位|4位/.test(f)?'bronze':(f==='進行中'?'live':(f==='未実施'?'up':''))}
 function stChip(s){return s.status==='live'?'<span class="chip live">進行中</span>':s.status==='upcoming'?'<span class="chip up">開催前</span>':''}
+function gswInit(){
+ document.querySelectorAll('#gsw button').forEach(b=>{b.classList.toggle('on',b.dataset.g===G);b.onclick=()=>{if(b.dataset.g===G)return;location.href=location.pathname+(b.dataset.g==='m'?'':'?g='+b.dataset.g)}});
+ $('ttl').textContent=G==='w'?'WTT団体戦（女子3人制）':G==='x'?'WTT団体戦（混合）':'WTT団体戦（男子3人制）';
+ document.title='【仮想】WTT団体戦'+(G==='w'?'（女子）':G==='x'?'（混合）':'');
+}
 async function init(){
- try{const r=await fetch('vteam/index.json?v='+Date.now());D=await r.json();}catch(e){$('main').innerHTML='<div class=panel>データを読み込めませんでした</div>';return}
+ gswInit();
+ if(G==='x'){$('hsub').textContent='混合団体';document.querySelector('.tabs').style.display='none';
+  $('main').innerHTML='<div class=panel><h2>混合団体 <span class="chip v">仮想</span></h2><div>混合団体は、試合形式（対戦の組み方と勝敗の決め方）を確認してから追加します。</div></div>';return}
+ try{const r=await fetch(BASE+'/index.json?v='+Date.now());D=await r.json();}catch(e){$('main').innerHTML='<div class=panel>データを読み込めませんでした</div>';return}
  D.events.forEach((e,i)=>e.i=i);
  D.players.forEach((p,i)=>PIDX.set(pkey(p[0],p[1]),i));
  const nd=D.events.filter(e=>e.status==='done').length;
@@ -203,7 +216,7 @@ function rJp(){
  const jp=aggregate(ST.jy,ST.jt,'JPN').filter(a=>a.v[0]+a.v[1]>0).sort((a,b)=>(b.v[0]+b.v[1])-(a.v[0]+a.v[1])).slice(0,12);
  return `<div class=panel>${ych(ST.jy,'jy')}<div class=filters>${tierSel(ST.jt,'jt')}</div></div>
  <div class=panel><h2>🇯🇵 日本の成績 <span class="chip v">仮想</span></h2><div class=big><div><b>${t1}</b><span>優勝</span></div><div><b>${t2}</b><span>準優勝</span></div><div><b>${t4}</b><span>ベスト4</span></div><div><b>${t8}</b><span>ベスト8</span></div></div>
- <div class="muted" style="margin-top:8px">出場 ${withJ.length}大会／対象 ${L.length}大会（日本チームは協会の男子シングルス出場者が3人以上の大会のみ）・タイ ${tw}勝${jt.length-tw}敗</div></div>
+ <div class="muted" style="margin-top:8px">出場 ${withJ.length}大会／対象 ${L.length}大会（日本チームは協会の${GL}シングルス出場者が3人以上の大会のみ）・タイ ${tw}勝${jt.length-tw}敗</div></div>
  <div class=panel><h3>🇯🇵 主な選手（試合数順）</h3><div class=muted>名前をタップで選手詳細</div>${jp.map(a=>pRow(a)).join('')}<button class="btn full" id=jpall>日本の全選手の勝率を見る →</button></div>
  <div class=panel><h3>🏆 優勝（${titles.length}）</h3>${titles.length?titles.map(e=>{const j=e.jp.find(x=>x[2]==='優勝');return `<div class="roster click" data-ev="${e.k}"><b>${e.year} ${esc(e.title)}</b> <span class=muted>${esc(j?j[1]:'')}・決勝 ${e.fs?e.fs.join('-'):''} ${e.ru?tn(e.ru):''}</span></div>`}).join(''):'<div class=muted>なし</div>'}</div>
  <div class=panel><h3>相手国別 タイ勝敗</h3><table class=tbl><tr><th class=l>相手</th><th>勝</th><th>敗</th><th>勝率</th></tr>${cl.map(([k,v])=>`<tr><td class=l><span class=flag>${v.n?v.n[1]:''}</span>${esc(v.n?v.n[0]:k)}</td><td>${v.w}</td><td>${v.l}</td><td>${pct(v.w,v.l).toFixed(0)}%</td></tr>`).join('')}</table></div>
@@ -250,7 +263,7 @@ function rLive(){
 }
 function render(){
  const f={ev:rEv,jp:rJp,wr:rWr,pl:rPlList,ct:rCt,live:rLive}[ST.tab];
- $('main').innerHTML=f()+`<div class=foot>【仮想】このアプリの団体戦はすべて架空のシミュレーションです（実在の大会結果ではありません）。チームは各大会の男子シングルス出場者から協会ごとに3人ずつ編成。</div>`;
+ $('main').innerHTML=f()+`<div class=foot>【仮想】このアプリの団体戦はすべて架空のシミュレーションです（実在の大会結果ではありません）。チームは各大会の${GL}シングルス出場者から協会ごとに3人ずつ編成。</div>`;
  bindIn($('main'),ST,render);
  document.querySelectorAll('#main tr[data-c]').forEach(tr=>tr.onclick=()=>{ST.copen=ST.copen===tr.dataset.c?null:tr.dataset.c;render()});
  const ja=$('jpall');if(ja)ja.onclick=()=>{ST.wn='JPN';ST.wy=ST.jy;ST.wt=ST.jt;setTab('wr')};
@@ -264,10 +277,10 @@ async function openEv(k,fromPop){
  EVK=k;$('ev').classList.add('on');lockBody();
  $('evh').innerHTML=`<div class=row><button class=bk id=bk>← 戻る</button><span class=t>${esc(s.host)} 【仮想】${esc(s.title)}</span></div>`;$('bk').onclick=()=>goBack();
  $('evb').innerHTML='<div class=panel>読み込み中…</div>';
- try{EV=evCache[k]||(evCache[k]=await (await fetch('vteam/ev/'+k+'.json?v='+encodeURIComponent(D.built))).json())}catch(e){$('evb').innerHTML='<div class=panel>読み込めませんでした</div>';return}
+ try{EV=evCache[k]||(evCache[k]=await (await fetch(BASE+'/ev/'+k+'.json?v='+encodeURIComponent(D.built))).json())}catch(e){$('evb').innerHTML='<div class=panel>読み込めませんでした</div>';return}
  EVT='sum';drawEv();$('ev').scrollTop=0;
 }
-function goBack(){if(history.length>1&&BACKOK)history.back();else{history.replaceState(null,'',location.pathname);route()}}
+function goBack(){if(history.length>1&&BACKOK)history.back();else{history.replaceState(null,'',location.pathname+location.search);route()}}
 let BACKOK=false;
 function closeEv(){$('ev').classList.remove('on');EVK=null;lockBody()}
 function T(c){const t=EV.teams[c];return t?[c,t[0],t[1],t[2]]:null}
@@ -316,7 +329,7 @@ function drawEv(){
 let PL=null,PLF={y:'',t:'',c:'',r:'',n:50,hn:15};
 function openPl(key){if(PL&&$('pl').classList.contains('on'))PL.sc=$('pl').scrollTop;history.pushState(null,'','#p='+encodeURIComponent(key));BACKOK=true;drawPl(key)}
 function closePl(){$('pl').classList.remove('on');lockBody()}
-async function loadPl(pid){const sh=pid%(D.nsh||64);if(!plCache[sh])plCache[sh]=await (await fetch('vteam/pl/'+sh+'.json?v='+encodeURIComponent(D.built))).json();const d=plCache[sh];return {tm:d.tm,...(d[pid]||{t:[],m:[]})}}
+async function loadPl(pid){const sh=pid%(D.nsh||64);if(!plCache[sh])plCache[sh]=await (await fetch(BASE+'/pl/'+sh+'.json?v='+encodeURIComponent(D.built))).json();const d=plCache[sh];return {tm:d.tm,...(d[pid]||{t:[],m:[]})}}
 async function drawPl(key){
  const pid=PIDX.get(key);
  $('pl').classList.add('on');lockBody();
