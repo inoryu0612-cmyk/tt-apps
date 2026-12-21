@@ -65,7 +65,10 @@ h2{font-size:16px;margin:2px 2px 10px}h3{font-size:14.5px;margin:4px 2px 8px;col
 .tie .lab .tg::after{content:'▼ 詳細';font-size:11px;color:#8a95a5}.tie.open .lab .tg::after{content:'▲ 閉じる'}
 .tie .rbs{display:none;border-top:1px dashed var(--line);padding:6px 10px 10px;font-size:13.5px;background:#fbfcfe}.tie.open .rbs{display:block}
 .rb{display:grid;grid-template-columns:30px 1fr 40px 1fr;gap:4px;padding:6px 0;border-bottom:1px solid #eef1f5;align-items:center}
-.rb .o{font-size:11px;color:var(--sub)}.rb .g{grid-column:2/5;font-size:12px;color:var(--sub);text-align:center}.rb .gw{text-align:center;font-weight:800}
+.rb .o{font-size:11px;color:var(--sub)}
+body.gx .rb{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr)}body.gx .rb .o{grid-column:1/4;text-align:center;font-weight:700}body.gx .rb .g{grid-column:1/4}
+.wl.D{background:#9aa5b1}
+.rb .nm{overflow-wrap:anywhere}.rb .g{grid-column:2/5;font-size:12px;color:var(--sub);text-align:center}.rb .gw{text-align:center;font-weight:800}
 .rb .w{font-weight:700;color:var(--win)}
 .rb .r{text-align:left}.rb .h{text-align:right}
 .tie.jp{border-color:#f0a5b0;box-shadow:inset 4px 0 0 #e8475f}
@@ -119,8 +122,9 @@ const TIER=[['','すべて'],['feeder','フィーダー'],['contender','コン�
 const TIERN=Object.fromEntries(TIER);
 const tierOf=k=>k==='cupfinals'?'finals':k==='worldsteam'?'worlds':k;
 const G=(()=>{const g=new URLSearchParams(location.search).get('g');return g==='w'?'w':g==='x'?'x':'m'})();
-const BASE=G==='w'?'vteam/w':'vteam';
+const BASE=G==='w'?'vteam/w':G==='x'?'vteam/x':'vteam';
 const GL=G==='w'?'女子':'男子';
+const GX=G==='x';
 let D=null,PIDX=new Map(),ST={tab:'ev',y:'',tier:'',q:'',jy:'',jt:'',wy:'',wt:'',wn:'JPN',wmin:10,wsort:'pct',cy:'',ctier:'',pq:'',pn:'',copen:null};
 const evCache={},plCache={};
 function md(d){return d?(+d.slice(5,7))+'/'+(+d.slice(8)):''}
@@ -128,7 +132,7 @@ function tn(t){return t?`<span class=flag>${t[2]}</span>${esc(t[1])}`:''}
 function pct(w,l){return w+l?(100*w/(w+l)):0}
 function pkey(name,nat){return name+'|'+nat}
 // 選手名（タップで詳細）。データにない名前は普通の文字
-function pn(name,nat){if(name==null)return '';return PIDX.has(pkey(name,nat))?`<span class=pn data-pn="${esc(pkey(name,nat))}">${esc(name)}</span>`:esc(name)}
+function pn(name,nat){if(GX&&name!=null&&String(name).includes('／'))return String(name).split('／').map(x=>pn(x,nat)).join('／');if(name==null)return '';return PIDX.has(pkey(name,nat))?`<span class=pn data-pn="${esc(pkey(name,nat))}">${esc(name)}</span>`:esc(name)}
 function finCls(f){return f==='優勝'?'gold':f==='準優勝'?'silver':/ベスト4|3位|4位/.test(f)?'bronze':(f==='進行中'?'live':(f==='未実施'?'up':''))}
 function stChip(s){return s.status==='live'?'<span class="chip live">進行中</span>':s.status==='upcoming'?'<span class="chip up">開催前</span>':''}
 function gswInit(){
@@ -138,8 +142,7 @@ function gswInit(){
 }
 async function init(){
  gswInit();
- if(G==='x'){$('hsub').textContent='混合団体';document.querySelector('.tabs').style.display='none';
-  $('main').innerHTML='<div class=panel><h2>混合団体 <span class="chip v">仮想</span></h2><div>混合団体は、試合形式（対戦の組み方と勝敗の決め方）を確認してから追加します。</div></div>';return}
+if(GX)document.body.classList.add('gx');
  try{const r=await fetch(BASE+'/index.json?v='+Date.now());D=await r.json();}catch(e){$('main').innerHTML='<div class=panel>データを読み込めませんでした</div>';return}
  D.events.forEach((e,i)=>e.i=i);
  D.players.forEach((p,i)=>PIDX.set(pkey(p[0],p[1]),i));
@@ -216,7 +219,7 @@ function rJp(){
  const jp=aggregate(ST.jy,ST.jt,'JPN').filter(a=>a.v[0]+a.v[1]>0).sort((a,b)=>(b.v[0]+b.v[1])-(a.v[0]+a.v[1])).slice(0,12);
  return `<div class=panel>${ych(ST.jy,'jy')}<div class=filters>${tierSel(ST.jt,'jt')}</div></div>
  <div class=panel><h2>🇯🇵 日本の成績 <span class="chip v">仮想</span></h2><div class=big><div><b>${t1}</b><span>優勝</span></div><div><b>${t2}</b><span>準優勝</span></div><div><b>${t4}</b><span>ベスト4</span></div><div><b>${t8}</b><span>ベスト8</span></div></div>
- <div class="muted" style="margin-top:8px">出場 ${withJ.length}大会／対象 ${L.length}大会（日本チームは協会の${GL}シングルス出場者が3人以上の大会のみ）・タイ ${tw}勝${jt.length-tw}敗</div></div>
+ <div class="muted" style="margin-top:8px">出場 ${withJ.length}大会／対象 ${L.length}大会（${GX?'日本は男子・女子ともシングルス出場者が3人以上の大会のみ':`日本チームは協会の${GL}シングルス出場者が3人以上の大会のみ`}）・タイ ${tw}勝${jt.length-tw}敗</div></div>
  <div class=panel><h3>🇯🇵 主な選手（試合数順）</h3><div class=muted>名前をタップで選手詳細</div>${jp.map(a=>pRow(a)).join('')}<button class="btn full" id=jpall>日本の全選手の勝率を見る →</button></div>
  <div class=panel><h3>🏆 優勝（${titles.length}）</h3>${titles.length?titles.map(e=>{const j=e.jp.find(x=>x[2]==='優勝');return `<div class="roster click" data-ev="${e.k}"><b>${e.year} ${esc(e.title)}</b> <span class=muted>${esc(j?j[1]:'')}・決勝 ${e.fs?e.fs.join('-'):''} ${e.ru?tn(e.ru):''}</span></div>`}).join(''):'<div class=muted>なし</div>'}</div>
  <div class=panel><h3>相手国別 タイ勝敗</h3><table class=tbl><tr><th class=l>相手</th><th>勝</th><th>敗</th><th>勝率</th></tr>${cl.map(([k,v])=>`<tr><td class=l><span class=flag>${v.n?v.n[1]:''}</span>${esc(v.n?v.n[0]:k)}</td><td>${v.w}</td><td>${v.l}</td><td>${pct(v.w,v.l).toFixed(0)}%</td></tr>`).join('')}</table></div>
@@ -233,7 +236,7 @@ function rWr(){
  const hd=`<tr><th>#</th><th class=l>選手</th><th>試合</th><th>勝-敗</th><th>勝率%</th><th>対中国</th><th>優勝</th></tr>`;
  return `<div class=panel>${ych(ST.wy,'wy')}<div class=filters>${tierSel(ST.wt,'wt')}${natSel(ST.wn,'wn','協会','全選手')}
  <label>最低試合数<input type=number min=0 data-k=wmin value="${ST.wmin}"></label><label>並び順<select data-k=wsort>${[['pct','勝率'],['w','勝利数'],['m','試合数'],['t','優勝回数']].map(([v,l])=>`<option value="${v}"${ST.wsort===v?' selected':''}>${l}</option>`).join('')}</select></label></div></div>
- <div class=summary>【仮想】団体戦のシングルス（実施された試合のみ）。優勝＝優勝チームの登録メンバー。<b>行をタップで選手詳細</b>。※は推定表記。</div>
+ <div class=summary>【仮想】団体戦の${GX?'試合（シングルス・ダブルス、決着した試合のみ）':'シングルス（実施された試合のみ）'}。優勝＝優勝チームの登録メンバー。<b>行をタップで選手詳細</b>。※は推定表記。</div>
  <div class=panel><h3>${ST.wmin}試合以上 ${main.length}人</h3><table class=tbl>${hd}${main.slice(0,300).map((a,i)=>row(a,i+1)).join('')}</table>${main.length>300?'<div class=muted>上位300人まで表示</div>':''}</div>
  ${sub.length&&ST.wn?`<div class=panel><h3>${ST.wmin}試合未満（参考）${sub.length}人</h3><table class=tbl>${hd}${sub.slice(0,200).map((a,i)=>row(a,'–')).join('')}</table></div>`:''}`;
 }
@@ -263,7 +266,7 @@ function rLive(){
 }
 function render(){
  const f={ev:rEv,jp:rJp,wr:rWr,pl:rPlList,ct:rCt,live:rLive}[ST.tab];
- $('main').innerHTML=f()+`<div class=foot>【仮想】このアプリの団体戦はすべて架空のシミュレーションです（実在の大会結果ではありません）。チームは各大会の${GL}シングルス出場者から協会ごとに3人ずつ編成。</div>`;
+ $('main').innerHTML=f()+`<div class=foot>【仮想】このアプリの団体戦はすべて架空のシミュレーションです（実在の大会結果ではありません）。${GX?'混合チームは、同じ大会の男子チームと女子チームを協会のA/B/C区分ごとに組み合わせて編成（男子・女子のシングルス出場者がともに3人以上の協会のみ）。1対戦は混合ダブルス→男子シングルス→女子シングルス→男子ダブルス→女子ダブルス（各5ゲームマッチ）で、タイ全体の取得ゲーム数で先に8ゲーム取ったチームの勝ち。':'チームは各大会の'+GL+'シングルス出場者から協会ごとに3人ずつ編成。'}</div>`;
  bindIn($('main'),ST,render);
  document.querySelectorAll('#main tr[data-c]').forEach(tr=>tr.onclick=()=>{ST.copen=ST.copen===tr.dataset.c?null:tr.dataset.c;render()});
  const ja=$('jpall');if(ja)ja.onclick=()=>{ST.wn='JPN';ST.wy=ST.jy;ST.wt=ST.jt;setTab('wr')};
@@ -289,7 +292,7 @@ function tieHtml(m,lab){
  if(m.u){return `<div class="tie${jp?' jp':''}"><div class=lab><span>${esc(lab)}　${md(m.d)}</span></div><div class=hd><div class=h>${h?tn(h):'<span class=u>未定</span>'}</div><div class="sc u">未実施</div><div>${a?tn(a):'<span class=u>未定</span>'}</div></div></div>`}
  const hw=m.w===m.h,hn=h[3],an=a[3];
  const rbs=m.rb.map(r=>`<div class=rb><span class=o>${esc(r[0])}</span><span class="h${r[5]===0?' w':''}">${pn(r[1],hn)}</span><span class=gw>${r[3][0]}-${r[3][1]}</span><span class="r${r[5]===1?' w':''}">${pn(r[2],an)}</span><span class=g>${esc(r[4])}</span></div>`).join('');
- return `<div class="tie${jp?' jp':''}"><div class=lab><span>${esc(lab)}　${md(m.d)}</span><span class=tg></span></div><div class=hd><div class="h ${hw?'tw':'tl'}">${hw?'🏅':''}${tn(h)}</div><div class=sc>${m.s[0]}-${m.s[1]}</div><div class="${hw?'tl':'tw'}">${tn(a)}${hw?'':'🏅'}</div></div><div class=rbs><div class=lu>オーダー：${m.lu[0].map(x=>pn(x,hn)).join('／')} − ${m.lu[1].map(x=>pn(x,an)).join('／')}</div>${rbs}${m.n?`<div class=muted>${esc(m.n.join('／'))}</div>`:''}</div></div>`;
+ return `<div class="tie${jp?' jp':''}"><div class=lab><span>${esc(lab)}　${md(m.d)}</span><span class=tg></span></div><div class=hd><div class="h ${hw?'tw':'tl'}">${hw?'🏅':''}${tn(h)}</div><div class=sc>${m.s[0]}-${m.s[1]}</div><div class="${hw?'tl':'tw'}">${tn(a)}${hw?'':'🏅'}</div></div><div class=rbs><div class=lu>オーダー：${m.lu[0].map(x=>pn(x,hn)).join(GX?'、':'／')} − ${m.lu[1].map(x=>pn(x,an)).join(GX?'、':'／')}</div>${rbs}${m.n?`<div class=muted>${esc(m.n.join('／'))}</div>`:''}</div></div>`;
 }
 const openAll=()=>`<div style="text-align:right;margin:-2px 0 8px"><button class=btn id=opall>すべての試合を開く／閉じる</button></div>`;
 function drawEv(){
@@ -309,17 +312,17 @@ function drawEv(){
   if(!e.groups.length)h+='<div class=panel>グループリーグなし（決勝のみ）</div>';
   else h+=openAll();
   for(const g of e.groups){
-   h+=`<div class=panel><h3>${g.g}組${g.done?'':'（途中）'}</h3><table class=tbl><tr><th>#</th><th class=l>チーム</th><th>勝敗</th><th>試合</th><th>ゲーム</th></tr>${g.st.map((r,i)=>`<tr class="${g.done&&i<2&&e.ko.length&&e.groups.length>1?'q':''}${e.teams[r[0]][2]==='JPN'?' me':''}"><td>${i+1}</td><td class=l>${tn(T(r[0]))}</td><td>${r[1]}-${r[2]}</td><td>${r[3]}-${r[4]}</td><td>${r[5]}-${r[6]}</td></tr>`).join('')}</table>`;
+   h+=`<div class=panel><h3>${g.g}組${g.done?'':'（途中）'}</h3><table class=tbl><tr><th>#</th><th class=l>チーム</th><th>勝敗</th><th>${GX?'取得ゲーム':'試合'}</th><th>ゲーム</th></tr>${g.st.map((r,i)=>`<tr class="${g.done&&i<2&&e.ko.length&&e.groups.length>1?'q':''}${e.teams[r[0]][2]==='JPN'?' me':''}"><td>${i+1}</td><td class=l>${tn(T(r[0]))}</td><td>${r[1]}-${r[2]}</td><td>${r[3]}-${r[4]}</td><td>${r[5]}-${r[6]}</td></tr>`).join('')}</table>`;
    h+=g.ms.map(m=>tieHtml(m,`${g.g}組 第${m.r||''}戦`)).join('')+`</div>`;
   }
-  h+='<div class=muted>スコアをタップで各シングルスのゲームスコア・選手名タップで選手詳細</div>';
+  h+=`<div class=muted>スコアをタップで各${GX?'試合':'シングルス'}のゲームスコア・選手名タップで選手詳細</div>`;
  }else if(EVT==='ko'){
   h+=openAll();
   for(const r of e.ko){h+=`<div class=panel><h3>${esc(r.name)}　${md(r.date)}</h3>${r.ms.map(m=>tieHtml(m,r.name)).join('')}</div>`}
   if(e.slots&&e.ko.length&&e.ko[0].ms.some(m=>m.u&&!m.h))h+=`<div class=muted>組み合わせ：${e.slots.map((s,i)=>(i%2?'−':(i?'、':''))+s[0]+'組'+s[1]+'位').join('')}</div>`;
  }else{
   const order=Object.keys(e.teams).sort((x,y)=>(e.teams[x][3]||99)-(e.teams[y][3]||99));
-  h+=`<div class=panel>${order.map(c=>{const t=e.teams[c];return `<div class=roster><b>${tn(T(c))}</b> <span class=muted>シード${t[3]||'-'}・上位3人の世界ランク計 ${t[4]==null?'-':t[4]}</span><div class=pl>${t[5].map(p=>`${pn(p[0],t[2])}<span class=muted>（${p[1]==null?'ランクなし':p[1]+'位'}）</span>`).join('、')}</div></div>`}).join('')}<div class=muted style="margin-top:6px">世界ランクは大会時点。※は推定表記。選手名タップで詳細。</div></div>`;
+  h+=`<div class=panel>${order.map(c=>{const t=e.teams[c];return `<div class=roster><b>${tn(T(c))}</b> <span class=muted>シード${t[3]||'-'}・${GX?'男子上位3人＋女子上位3人':'上位3人'}の世界ランク計 ${t[4]==null?'-':t[4]}</span><div class=pl>${GX&&t[6]?['m','w'].map(g=>`<div>${g==='m'?'男子':'女子'}：${t[6][g].map(p=>`${pn(p[0],t[2])}<span class=muted>（${p[1]==null?'ランクなし':p[1]+'位'}）</span>`).join('、')}</div>`).join(''):t[5].map(p=>`${pn(p[0],t[2])}<span class=muted>（${p[1]==null?'ランクなし':p[1]+'位'}）</span>`).join('、')}</div></div>`}).join('')}<div class=muted style="margin-top:6px">世界ランクは大会時点。※は推定表記。選手名タップで詳細。</div></div>`;
  }
  $('evb').innerHTML=h+`<div class=foot>【仮想】架空のシミュレーションです</div>`;
  $('evb').querySelectorAll('.tie .hd').forEach(x=>x.onclick=()=>x.parentNode.classList.toggle('open'));
@@ -345,23 +348,23 @@ function wlTbl(rows,head){return `<table class=tbl><tr><th class=l>${head}</th><
 function drawPlBody(){
  const P=PL,F=PLF,TM=(ei,c)=>P.tm[ei+'|'+c]||[c,'',''];
  const all=P.m;
- const W=all.filter(m=>m[9]).length,L=all.length-W;
+ const W=all.filter(m=>m[9]===1).length,L=all.filter(m=>m[9]===0).length;
  const gW=all.reduce((s,m)=>s+m[6],0),gL=all.reduce((s,m)=>s+m[7],0);
  const tit=P.t.filter(t=>t[2]==='優勝'),fin=P.t.filter(t=>t[2]==='準優勝');
  const played=new Set(all.map(m=>m[0]));
  const teams={};P.t.forEach(t=>{const n=TM(t[0],t[1])[0];teams[n]=(teams[n]||0)+1});
  // フィルター
  const ev=ei=>D.events[ei];
- const ok=m=>(!F.y||String(ev(m[0]).year)===F.y)&&(!F.t||tierOf(ev(m[0]).kind)===F.t)&&(!F.c||TM(m[0],m[4])[2]===F.c)&&(!F.r||(F.r==='W')===!!m[9]);
+ const ok=m=>(!F.y||String(ev(m[0]).year)===F.y)&&(!F.t||tierOf(ev(m[0]).kind)===F.t)&&(!F.c||TM(m[0],m[4])[2]===F.c)&&(!F.r||(m[9]!==2&&(F.r==='W')===(m[9]===1)));
  const M=all.filter(ok);
- const grp=(f)=>{const o={};M.forEach(m=>{const k=f(m);const z=o[k]||(o[k]={w:0,lo:0,g:[0,0],e:new Set()});m[9]?z.w++:z.lo++;z.g[0]+=m[6];z.g[1]+=m[7];z.e.add(m[0])});return o};
+ const grp=(f)=>{const o={};M.forEach(m=>{const k=f(m);const z=o[k]||(o[k]={w:0,lo:0,g:[0,0],e:new Set()});m[9]===1?z.w++:m[9]===0?z.lo++:0;z.g[0]+=m[6];z.g[1]+=m[7];z.e.add(m[0])});return o};
  const byY=grp(m=>ev(m[0]).year),byT=grp(m=>tierOf(ev(m[0]).kind)),byC=grp(m=>TM(m[0],m[4])[2]),byO=grp(m=>m[5]);
  const ys=[...new Set(all.map(m=>ev(m[0]).year))].sort();
  const oppNats=[...new Set(all.map(m=>TM(m[0],m[4])[2]))].sort((a,b)=>(D.countries[a]||[a])[0].localeCompare((D.countries[b]||[b])[0],'ja'));
- const fW=M.filter(m=>m[9]).length,fL=M.length-fW,filt=F.y||F.t||F.c||F.r;
+ const fW=M.filter(m=>m[9]===1).length,fL=M.filter(m=>m[9]===0).length,filt=F.y||F.t||F.c||F.r;
  let h=`<div class=panel><div class=ph><span class="fl flag">${P.c[1]}</span><div><div class=nm>${esc(P.p[0])}</div><div class=ct>${esc(P.c[0])}・所属チーム：${Object.entries(teams).map(([n,k])=>esc(n)+'×'+k).join('、')||'-'}</div></div></div>
  <div class=big style="margin-top:10px"><div><b>${W}-${L}</b><span>通算 勝-敗</span></div><div><b>${pct(W,L).toFixed(1)}%</b><span>勝率</span></div><div><b>${tit.length}</b><span>優勝</span></div><div><b>${tit.length+fin.length}</b><span>決勝進出</span></div></div>
- <div class=muted style="margin-top:8px">出場 ${P.t.length}大会（試合あり ${played.size}）・ゲーム ${gW}-${gL}・すべて【仮想】団体戦のシングルス${D.revealed?`（進行中の大会は${md(D.revealed)}公開分まで）`:''}</div></div>`;
+ <div class=muted style="margin-top:8px">出場 ${P.t.length}大会（試合あり ${played.size}）・ゲーム ${gW}-${gL}・すべて【仮想】団体戦の${GX?'試合（シングルス・ダブルス）':'シングルス'}${D.revealed?`（進行中の大会は${md(D.revealed)}公開分まで）`:''}</div></div>`;
  h+=`<div class=panel><h3>絞り込み</h3>${ych(F.y,'y',ys)}<div class=filters>${tierSel(F.t,'t')}<label>相手の協会<select data-k=c><option value="">すべて</option>${oppNats.map(k=>{const v=D.countries[k]||[k,''];return `<option value="${k}"${F.c===k?' selected':''}>${v[1]} ${esc(v[0])}</option>`}).join('')}</select></label><label>結果<select data-k=r>${[['','勝ち・負け'],['W','勝ちのみ'],['L','負けのみ']].map(([v,l])=>`<option value="${v}"${F.r===v?' selected':''}>${l}</option>`).join('')}</select></label>${filt?`<label>&nbsp;<button class=btn id=pfclr>解除</button></label>`:''}</div>${filt?`<div style="margin-top:8px"><b>絞り込み結果：${fW}-${fL}（${pct(fW,fL).toFixed(1)}%）</b></div>`:''}</div>`;
  const yr=Object.keys(byY).sort().reverse().map(y=>({l:`${y}年 <span class=muted>${byY[y].e.size}大会</span>`,w:byY[y].w,lo:byY[y].lo}));
  h+=`<div class=panel><h3>年別</h3>${wlTbl(yr,'年')}</div>`;
@@ -374,8 +377,8 @@ function drawPlBody(){
  const ft=P.t.filter(t=>t[2]==='優勝'||t[2]==='準優勝').slice().reverse();
  h+=`<div class=panel><h3>🏆 優勝・準優勝（${tit.length}・${fin.length}）</h3>${ft.map(t=>{const e=ev(t[0]);const n=TM(t[0],t[1]);return `<div class="roster click" data-ev="${e.k}"><span class="chip ${finCls(t[2])}">${t[2]==='優勝'?'🏆 ':''}${t[2]}</span> <b>${e.year} ${esc(e.title)}</b><div class=muted><span class=flag>${n[1]}</span>${esc(n[0])}${e.fs&&t[2]==='優勝'?'・決勝 '+e.fs.join('-')+' '+tn(e.ru):''}${e.fs&&t[2]==='準優勝'?'・決勝 '+e.fs.slice().reverse().join('-')+' '+tn(e.ch):''}</div></div>`}).join('')||'<div class=muted>なし</div>'}</div>`;
  const ML=M.slice().sort((a,b)=>b[1].localeCompare(a[1])||b[0]-a[0]);
- h+=`<div class=panel><h3>試合ログ（新しい順・${ML.length}試合）</h3>${ML.slice(0,F.n).map(m=>{const e=ev(m[0]);const op=D.players[m[5]]||['?',''];const ot=TM(m[0],m[4]),mt=TM(m[0],m[3]);const R=m[9]?'W':'L';
-  return `<div class=ml><span class="wl ${R}">${m[9]?'勝':'負'}</span><div class=mx><div class="ev click" data-ev="${e.k}">${md(m[1])}・${e.year} ${esc(e.title)}・${esc(m[2])}${m[10]?'（'+esc(m[10])+'）':''} ›</div><div class=op>vs <span class=flag>${ot[1]}</span>${pn(op[0],op[1])} <span class=muted>${esc(ot[0])}</span></div><div class=gs>${esc(m[8])}・タイ ${esc(mt[0])} ${m[11]}-${m[12]}</div></div><div class="sc ${R}">${m[6]}-${m[7]}</div></div>`}).join('')||'<div class=muted>試合なし</div>'}${ML.length>F.n?`<button class="btn full" id=mmore>もっと見る（あと${ML.length-F.n}試合）</button>`:''}</div>`;
+ h+=`<div class=panel><h3>試合ログ（新しい順・${ML.length}試合）</h3>${ML.slice(0,F.n).map(m=>{const e=ev(m[0]);const op=D.players[m[5]]||['?',''];const ot=TM(m[0],m[4]),mt=TM(m[0],m[3]);const R=m[9]===2?'D':m[9]?'W':'L';
+  return `<div class=ml><span class="wl ${R}">${m[9]===2?'途中':m[9]?'勝':'負'}</span><div class=mx><div class="ev click" data-ev="${e.k}">${md(m[1])}・${e.year} ${esc(e.title)}・${esc(m[2])}${m[10]?'（'+esc(m[10])+'）':''} ›</div><div class=op>vs <span class=flag>${ot[1]}</span>${pn(op[0],op[1])} <span class=muted>${esc(ot[0])}</span></div><div class=gs>${esc(m[8])}・タイ ${esc(mt[0])} ${m[11]}-${m[12]}</div></div><div class="sc ${R}">${m[6]}-${m[7]}</div></div>`}).join('')||'<div class=muted>試合なし</div>'}${ML.length>F.n?`<button class="btn full" id=mmore>もっと見る（あと${ML.length-F.n}試合）</button>`:''}</div>`;
  h+=`<div class=foot>【仮想】架空のシミュレーションです（実在の試合結果ではありません）</div>`;
  $('plb').innerHTML=h;
  const rd=()=>{F.n=50;drawPlBody()};
