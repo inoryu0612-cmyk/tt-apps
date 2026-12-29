@@ -183,12 +183,55 @@ function drawKO(T,seedNum){ // KO-only format: returns array of entrant ids / nu
   const placed=T.avoidOrg?optimisePlacement(S,fixed,rest,[[x=>(x.org||'').trim(),1]],r,3000):(function(){const out=fixed.slice();const free=[];for(let i=0;i<S;i++)if(out[i]===undefined)free.push(i);shuffle(rest,r).forEach((e,i)=>out[free[i]]=e);return out;})();
   return placed.map(x=>x==='BYE'||x==null?null:x.id);
 }
-function roundName(S,ri){const n=Math.log2(S);const left=n-ri;if(left===1)return'決勝';if(left===2)return'準決勝';if(left===3)return'準々決勝';return (ri+1)+'回戦';}
+function roundName(S,ri,T){const n=Math.log2(S);const left=n-ri;if(T&&T.wc2026){if(left===5)return'ラウンド32';if(left===4)return'ラウンド16';}if(left===1)return'決勝';if(left===2)return'準決勝';if(left===3)return'準々決勝';return (ri+1)+'回戦';}
+/* ---- World Cup 2026 format: 12 groups, top 2 + best 8 third-placed teams -> round of 32 ----
+ T.wc2026 = {combos: {'BDEFIJKL': ['3E','3J','3B','3D','3I','3F','3L','3K'], ...},  // FIFA Annex C, columns 1A,1B,1D,1E,1G,1I,1K,1L
+             r32: [[side, side], ...16 matches in bracket order]}
+ side: {p:1|2, g:'A'} or {t:'E'} (= the third-placed team that plays the winner of group E) */
+function wcThirdRanking(T){
+  const G=(T.groups||[]).length;const em=entMap(T);const rows=[];let allDone=G>0;
+  for(let g=0;g<G;g++){
+    const st=standings(T,g);if(!st.done)allDone=false;
+    const r=st.rows[2];if(!r)continue;
+    rows.push({g,grp:gname(g),id:r.id,ent:em[r.id],pts:r.pts,w:r.w,l:r.l,ma:r.ma,mb:r.mb,ga:r.ga,gb:r.gb,pa:r.pa,pb:r.pb,played:st.played});
+  }
+  const key=x=>[x.pts,ratio(x.ma,x.mb),ratio(x.ga,x.gb),ratio(x.pa,x.pb)];
+  const cmp=(a,b)=>{const ka=key(a),kb=key(b);for(let i=0;i<ka.length;i++){if(Math.abs(ka[i]-kb[i])>1e-12)return kb[i]-ka[i];}return 0;};
+  rows.sort((a,b)=>cmp(a,b)||a.g-b.g);
+  let tieCut=false;
+  if(rows.length>8&&cmp(rows[7],rows[8])===0)tieCut=true;
+  rows.forEach((x,i)=>{x.rank=i+1;x.tied=rows.some((y,j)=>j!==i&&cmp(x,y)===0);});
+  const resolved=allDone&&!tieCut&&rows.length>=8;
+  const qualified=resolved?rows.slice(0,8).map(x=>x.grp).sort().join(''):null;
+  return {rows,allDone,tieCut,resolved,qualified};
+}
+function wcSlotsFromGroups(T){
+  const W=T.wc2026;const G=(T.groups||[]).length;
+  const st=[];for(let g=0;g<G;g++)st.push(standings(T,g));
+  const gi=c=>GL.indexOf(c);
+  const place=(p,c)=>{const g=gi(c);const s=st[g];const row=s&&s.rows[p-1];return {id:s&&s.done&&row?row.id:null,label:c+'組'+p+'位',grp:g,place:p};};
+  const third=wcThirdRanking(T);
+  const combo=third.qualified&&W.combos?W.combos[third.qualified]:null;
+  const col={A:0,B:1,D:2,E:3,G:4,I:5,K:6,L:7};
+  const thirdSide=c=>{
+    const base='3位枠（'+c+'組1位の相手）';
+    if(!combo)return {id:null,label:base,thirdFor:c};
+    const tg=combo[col[c]].slice(1);
+    const s=st[gi(tg)];const row=s&&s.rows[2];
+    return {id:row?row.id:null,label:tg+'組3位',slotLabel:base,thirdFor:c,grp:gi(tg),place:3};
+  };
+  const side=x=>x.t?thirdSide(x.t):place(x.p,x.g);
+  const slots=[];(W.r32||[]).forEach(mch=>{slots.push(side(mch[0]));slots.push(side(mch[1]));});
+  const lookup=[];
+  for(let g=0;g<G;g++)for(let p=1;p<=(T.groups[g]||[]).length;p++)lookup.push(place(p,gname(g)));
+  slots.forEach(s=>{if(s.slotLabel)lookup.push({id:s.id,label:s.slotLabel});});
+  return {slots,S:slots.length,lookup,third};
+}
 function koSlots(T){
   if(T.fmt==='ko'){const s=(T.koSlots||[]).map(id=>id?{id,label:''}:null);return {slots:s,S:s.length};}
   if(T.fmt==='gl'){
-    const auto=koSlotsFromGroups(T);
-    if(T.koManual&&T.koManual.length===auto.S){return {slots:T.koManual.map(x=>{if(x==null)return null;const a=auto.slots.find(s=>s&&s.label===x);return a||{id:x.startsWith('e')?x:null,label:x};}),S:auto.S,manual:true};}
+    const auto=T.wc2026?wcSlotsFromGroups(T):koSlotsFromGroups(T);
+    if(T.koManual&&T.koManual.length===auto.S){return {slots:T.koManual.map(x=>{if(x==null)return null;const pool=auto.lookup||auto.slots;const a=pool.find(s=>s&&s.label===x);return a||{id:x.startsWith('e')?x:null,label:x};}),S:auto.S,manual:true};}
     return auto;
   }
   return {slots:[],S:0};
@@ -205,11 +248,11 @@ function koRounds(T){
       else if(A.bye&&!B.bye){m.auto=true;next.push(B);}
       else if(B.bye&&!A.bye){m.auto=true;next.push(A);}
       else if(A.id&&B.id){const st=kr[key];if(st&&st.a===A.id&&st.b===B.id){m.res=st.res;m.e=evalMatch(T,st.res,key);if(m.e.done){m.w=m.e.w;}}
-        next.push(m.w?(m.w==='a'?{id:A.id}:{id:B.id}):{id:null,tbd:true,label:`${roundName(S,ri)}勝者`});}
-      else next.push({id:null,tbd:true,label:`${roundName(S,ri)}勝者`});
+        next.push(m.w?(m.w==='a'?{id:A.id}:{id:B.id}):{id:null,tbd:true,label:`${roundName(S,ri,T)}勝者`});}
+      else next.push({id:null,tbd:true,label:`${roundName(S,ri,T)}勝者`});
       ms.push(m);
     }
-    rounds.push({name:roundName(S,ri),ms});cur=next;
+    rounds.push({name:roundName(S,ri,T),ms});cur=next;
   }
   let third=null;
   if(T.third&&R>=2){const sf=rounds[R-2].ms;const L=sf.map(m=>m.w?(m.w==='a'?m.B:m.A):{id:null,tbd:true,label:'準決勝敗者'});
@@ -252,6 +295,6 @@ function pickPreset(teams,n,opts){
 }
 
 function autoWinPts(l){l=+l;if(!isFinite(l)||l<0)return null;return l<=9?11:l+2;}
-const api={rng,shuffle,need,bestOfFor,gname,evalRes,evalTie,evalMatch,groupSizes,drawGroups,orgClashes,rrSchedule,entMap,groupMatches,statsOf,standings,pow2,seedOrder,meetRound,koSlotsFromGroups,drawKO,koSlots,koRounds,roundName,scoreText,gamesText,hostSeeds,pickPreset,autoWinPts};
+const api={rng,shuffle,need,bestOfFor,gname,evalRes,evalTie,evalMatch,groupSizes,drawGroups,orgClashes,rrSchedule,entMap,groupMatches,statsOf,standings,pow2,seedOrder,meetRound,koSlotsFromGroups,wcSlotsFromGroups,wcThirdRanking,drawKO,koSlots,koRounds,roundName,scoreText,gamesText,hostSeeds,pickPreset,autoWinPts};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.VT=api;
 })(this);

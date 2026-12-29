@@ -162,7 +162,7 @@ table{border-collapse:collapse;width:100%}
 <main id="main"></main>
 <div class="toast" id="toast"></div>
 <datalist id="dlPlayers"></datalist>
-<script src="vtournament/core.js?v=20261214a"></script>
+<script src="vtournament/core.js?v=20261229a"></script>
 <script>
 'use strict';
 const LS='vtournament.v1';
@@ -522,17 +522,27 @@ function viewGroups(M,T){
   const clash=T.avoidOrg?VT.orgClashes(T,T.groups):0;
   html+=`<div class="panel"><div class="row"><span class="grow muted">${T.drawSeed?'抽選番号 '+T.drawSeed:'手動割り当て'}${clash?`・<span class="warn">同じ所属が同組 ${clash}件</span>`:''}</span>
    <button class="btn sm" id="gRe">再抽選</button><button class="btn sm" id="gMan">手動で編集</button><button class="btn sm" id="gImg">画像保存</button></div></div><div id="capG">`;
+  const wc3=T.wc2026?VT.wcThirdRanking(T):null;
+  const wcq=wc3&&wc3.resolved?new Set(wc3.rows.slice(0,8).map(x=>x.id)):null;
+  if(T.wc2026)html+=`<div class="srcnote">${esc(T.wc2026.note||'各組上位2チームと、3位の成績上位8チームがラウンド32へ進みます。')}</div>`;
   T.groups.forEach((g,gi)=>{
     const st=VT.standings(T,gi);const em=EM(T);
     html+=`<div class="panel"><h3>${G>1?VT.gname(gi)+'組':'総当たり'} <span class="muted">${st.played}/${st.total}試合${st.done?'・確定':''}</span></h3>
     <table class="tbl"><thead><tr><th class="l">順</th><th class="l">名前</th><th>勝</th><th>敗</th><th>勝点</th>${T.kind==='T'?'<th>試合</th>':''}<th>ゲーム</th><th>得失点</th></tr></thead><tbody>
-    ${st.rows.map(r=>`<tr class="${T.fmt==='gl'&&r.rank<=T.adv&&st.done?'q':''}"><td class="l">${st.played?r.rank:'-'}</td><td class="l"><b>${esc(disp(r.ent))}</b>${r.ent.seed?` <span class="chip">第${r.ent.seed}シード</span>`:''}${r.ent.org?`<span class="org">${esc(r.ent.org)}</span>`:''}</td>
+    ${st.rows.map(r=>`<tr class="${T.fmt==='gl'&&st.done&&(r.rank<=T.adv||(T.wc2026&&r.rank===3&&wcq&&wcq.has(r.id)))?'q':''}"><td class="l">${st.played?r.rank:'-'}</td><td class="l"><b>${esc(disp(r.ent))}</b>${r.ent.seed?` <span class="chip">第${r.ent.seed}シード</span>`:''}${r.ent.org?`<span class="org">${esc(r.ent.org)}</span>`:''}</td>
       <td>${r.w}</td><td>${r.l}</td><td><b>${r.pts}</b></td>${T.kind==='T'?`<td>${r.ma}-${r.mb}</td>`:''}<td>${r.ga}-${r.gb}</td><td>${r.pa-r.pb>0?'+':''}${r.pa-r.pb}</td></tr>`).join('')}</tbody></table>
     ${st.rows.some(r=>r.tied)&&st.played?'<div class="muted" style="margin-top:4px">同じ勝点は、該当者間の勝点→'+(T.kind==='T'?'試合の得失率→':'')+'ゲーム得失率→得失点率の順で決めています。</div>':''}
     <div style="margin-top:6px">${(()=>{let out='',rd=0;st.ms.forEach(m=>{if(m.rd!==rd){rd=m.rd;out+=`<div class="muted" style="margin-top:6px">第${rd}戦</div>`;}out+=matchCard(T,m.key,m.a,m.b,m.e,'');});return out;})()}</div></div>`;
   });
   html+='</div>';
-  if(T.fmt==='gl')html+=`<div class="panel"><button class="btn pri" style="width:100%" onclick="go('#/t/${T.id}/ko')">決勝トーナメントを見る →</button></div>`;
+  if(wc3){
+    html+=`<div class="panel"><h3>各組3位の成績 <span class="muted">${wc3.allDone?'全グループ終了':'グループリーグ途中'}</span></h3>
+    <div class="muted">上位8チームがラウンド32へ進みます（青）。比べ方は勝点→試合（対戦）の得失率→ゲーム得失率→得点の得失点率の順です。${wc3.tieCut?'<br><span class="warn">8位と9位が完全に並んでいるため、3位枠は自動では決まりません。トーナメントを手動で配置してください。</span>':''}</div>
+    <table class="tbl"><thead><tr><th class="l">順</th><th class="l">組</th><th class="l">チーム</th><th>勝</th><th>敗</th><th>勝点</th><th>試合</th><th>ゲーム</th><th>得失点</th></tr></thead><tbody>
+    ${wc3.rows.map(r=>`<tr class="${wc3.resolved&&r.rank<=8?'q':''}"><td class="l">${r.played?r.rank:'-'}</td><td class="l">${r.grp}組</td><td class="l"><b>${esc(disp(r.ent))}</b></td><td>${r.w}</td><td>${r.l}</td><td><b>${r.pts}</b></td><td>${r.ma}-${r.mb}</td><td>${r.ga}-${r.gb}</td><td>${r.pa-r.pb>0?'+':''}${r.pa-r.pb}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  }
+  if(T.fmt==='gl')html+=`<div class="panel"><button class="btn pri" style="width:100%" onclick="go('#/t/${T.id}/ko')">${T.wc2026?'決勝トーナメント（ラウンド32〜）を見る':'決勝トーナメントを見る'} →</button></div>`;
   M.innerHTML=html;
   $('#gRe').onclick=()=>{if(!checkEnts(T))return;if(anyGroupResult(T)&&!confirm('入力済みのグループ戦の結果は、組が変わると表示されなくなります。再抽選しますか？'))return;doDraw(T);};
   $('#gMan').onclick=()=>manualGroups(M,T);
@@ -902,7 +912,7 @@ function viewKO(M,T){
   const k=VT.koRounds(T);
   const em=EM(T);
   const pname=p=>p.bye?'―':p.id?esc(em[p.id]?disp(em[p.id]):'?'):esc(p.label||'未定');
-  html+=`<div class="panel"><div class="row"><span class="grow muted">${T.fmt==='gl'?(k.manual?'手動で配置した組み合わせ':'グループ順位から自動配置（同じ組はなるべく反対の山）'):(T.koDraw?'抽選番号 '+T.koDraw:'手動配置')}</span>
+  html+=`<div class="panel"><div class="row"><span class="grow muted">${T.fmt==='gl'?(k.manual?'手動で配置した組み合わせ':T.wc2026?'FIFAワールドカップ2026の組み合わせ表どおり（各組1位・2位＋3位上位8チーム。3位の相手は、勝ち上がった3位の組の組み合わせで決まります）':'グループ順位から自動配置（同じ組はなるべく反対の山）'):(T.koDraw?'抽選番号 '+T.koDraw:'手動配置')}</span>
    ${T.fmt==='ko'?'<button class="btn sm" id="kRe">再抽選</button>':''}<button class="btn sm" id="kMan2">手動で編集</button>${T.fmt==='gl'&&k.manual?'<button class="btn sm" id="kAuto">自動に戻す</button>':''}<button class="btn sm" id="kImg">画像保存</button></div></div>
    <div id="capK"><div class="panel">${k.champ?`<div class="champ">🏆 優勝　${esc(disp(em[k.champ]))}</div>`:''}<div class="br"><div class="brin">`;
   k.rounds.forEach((r,ri)=>{
@@ -934,8 +944,9 @@ function manualKO(M,T){
   const em=EM(T);let S,cur,opts;
   if(T.fmt==='ko'){S=T.koSlots?T.koSlots.length:VT.pow2(T.ents.length);if(S<VT.pow2(T.ents.length))S=VT.pow2(T.ents.length);cur=(T.koSlots||[]).slice();while(cur.length<S)cur.push(null);
     opts=T.ents.map(e=>[e.id,disp(e)]);}
-  else{const a=VT.koSlotsFromGroups(T);S=a.S;cur=T.koManual&&T.koManual.length===S?T.koManual.slice():a.slots.map(s=>s?s.label:null);
-    opts=a.slots.filter(Boolean).map(s=>[s.label,s.label+(s.id?'（'+disp(em[s.id])+'）':'')]);}
+  else{const a=T.wc2026?VT.wcSlotsFromGroups(T):VT.koSlotsFromGroups(T);S=a.S;cur=T.koManual&&T.koManual.length===S?T.koManual.slice():a.slots.map(s=>s?s.label:null);
+    opts=(a.lookup||a.slots).filter(Boolean).map(s=>[s.label,s.label+(s.id?'（'+disp(em[s.id])+'）':'')]);
+    if(T.wc2026){const seen=new Set();opts=opts.filter(([v])=>seen.has(v)?false:(seen.add(v),true));}}
   const sel=(i,v)=>`<select class="gsel" data-slot="${i}"><option value="">（不戦勝・空き）</option>${opts.map(([val,l])=>`<option value="${esc(val)}" ${val===v?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
   let rows='';for(let i=0;i<S;i+=2)rows+=`<div class="panel" style="padding:8px;margin:6px 0;background:#f7f9fc"><div class="muted">1回戦 第${i/2+1}試合</div>${sel(i,cur[i])}<div style="height:4px"></div>${sel(i+1,cur[i+1])}</div>`;
   M.innerHTML=VNOTE+`<div class="panel"><h2>トーナメントを手動で配置</h2><div class="muted">上から順にブラケットの位置です。${T.fmt==='gl'?'「A組1位」などの枠を置くと、順位確定時に自動で名前が入ります。':''}</div>${rows}
